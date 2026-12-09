@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion &amp; Blade</title>
+<link rel="stylesheet" href="style.css">
+<script src="game.js" defer></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="heading"><span class="crest" aria-hidden="true"><span class="tile potion"></span><span class="tile sword"></span></span><div><h1>Potion &amp; Blade</h1><p id="level-label">The Last Ember · Chapter 1 of 6</p></div></div>
+    <div class="actions"><button id="sound" aria-pressed="false">Sound</button><button id="pause" disabled>Pause</button><button id="start" class="primary">Start duel</button></div>
+  </header>
+  <fieldset id="character-picker" class="character-picker">
+    <legend>Choose your fighter</legend>
+    <div class="fighter-options">
+      <label><input type="radio" name="character" value="lightning" checked><img src="assets/knight.png" alt=""><span>Storm Knight<small>Lightning</small></span></label>
+      <label><input type="radio" name="character" value="fire"><img src="assets/dragon.png" alt=""><span>Ember Drake<small>Fire</small></span></label>
+      <label><input type="radio" name="character" value="snow"><img src="assets/witch.png" alt=""><span>Frost Witch<small>Snow</small></span></label>
+    </div>
+  </fieldset>
+  <section class="chapter-card" id="chapter-card" aria-labelledby="chapter-title">
+    <h2 id="chapter-title" tabindex="-1"></h2>
+    <p id="chapter-story"></p>
+    <p class="chapter-dialogue"><strong id="chapter-speaker"></strong> <q id="chapter-line"></q></p>
+    <p class="chapter-feat"><strong id="feat-title"></strong> <span id="feat-description"></span></p>
+  </section>
+  <div class="arena">
+    <section class="fighter player" id="player-panel" aria-labelledby="player-name">
+      <div class="fighter-title"><h2 id="player-name">You</h2><span id="player-hp">250 HP</span></div>
+      <div class="health-track" id="player-health-track"><meter id="player-meter" min="0" max="250" value="250" aria-label="Your health"></meter></div>
+      <div class="playfield"><div id="player-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="player-next" class="next" role="img"></div></aside></div>
+      <div class="conditions" id="player-conditions"></div>
+      <p id="player-status" class="status" aria-live="polite"></p>
+    </section>
+    <section class="fighter computer" id="opponent-panel" aria-labelledby="opponent-name">
+      <div class="fighter-title"><h2 id="opponent-name">Bolt Bot</h2><span id="computer-hp">250 HP</span></div>
+      <div class="health-track" id="computer-health-track"><meter id="computer-meter" min="0" max="250" value="250" aria-label="Opponent health"></meter></div>
+      <div class="playfield"><div id="computer-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="computer-next" class="next" role="img"></div></aside></div>
+      <div class="conditions" id="computer-conditions"></div>
+      <p id="computer-status" class="status"></p>
+    </section>
+    <div class="duel-stage" id="duel-stage">
+      <div class="arena-scenery" aria-hidden="true">
+        <span class="scenery-backdrop"></span><span class="scenery-feature"></span><span class="scenery-floor"></span>
+      </div>
+      <span class="arena-name" id="arena-name">Bolt Workshop</span>
+      <div class="forge-reunion" aria-hidden="true">
+        <img src="assets/robot.png" alt=""><img src="assets/witch.png" alt="">
+      </div>
+      <div class="avatar-slot" aria-hidden="true" id="player-avatar">
+        <div class="avatar"><img id="player-sprite" src="assets/knight.png" alt=""></div>
+      </div>
+      <div class="avatar-slot" aria-hidden="true" id="computer-avatar">
+        <div class="avatar"><img id="opponent-sprite" src="assets/robot.png" alt=""></div>
+        <span class="opponent-reaction" id="opponent-reaction" hidden></span>
+      </div>
+    </div>
+  </div>
+  <p id="message" class="message" role="status">Start a duel to begin.</p>
+  <div class="controls" aria-label="Piece controls">
+    <button data-action="left"><kbd>←</kbd> Left</button>
+    <button data-action="right"><kbd>→</kbd> Right</button>
+    <button data-action="cycle"><kbd>↑</kbd> Cycle</button>
+    <button data-action="down"><kbd>↓</kbd> Lower</button>
+    <button data-action="drop"><kbd>Space</kbd> Drop</button>
+  </div>
+  <footer>
+    <ul class="legend">
+      <li><span class="tile potion" aria-hidden="true"></span> Potion +10 HP</li>
+      <li><span class="tile sword" aria-hidden="true"></span> Sword −15 HP</li>
+      <li><span id="element-tile" class="tile lightning" aria-hidden="true"></span> <span id="element-label">Lightning −10 HP</span></li>
+      <li><span class="tile arrow" aria-hidden="true"></span> Arrow −5 HP</li>
+    </ul>
+    <p>Match 3 or more in a line. Every extra block and each step in a cascade adds 50% to its respective multiplier.</p>
+  </footer>
+</main>
+</body>
+</html>
