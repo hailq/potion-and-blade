@@ -28,20 +28,6 @@
     <p class="chapter-feat"><strong id="feat-title"></strong> <span id="feat-description"></span></p>
   </section>
   <div class="arena">
-    <section class="fighter player" id="player-panel" aria-labelledby="player-name">
-      <div class="fighter-title"><h2 id="player-name">You</h2><span id="player-hp">250 HP</span></div>
-      <div class="health-track" id="player-health-track"><meter id="player-meter" min="0" max="250" value="250" aria-label="Your health"></meter></div>
-      <div class="playfield"><div id="player-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="player-next" class="next" role="img"></div></aside></div>
-      <div class="conditions" id="player-conditions"></div>
-      <p id="player-status" class="status" aria-live="polite"></p>
-    </section>
-    <section class="fighter computer" id="opponent-panel" aria-labelledby="opponent-name">
-      <div class="fighter-title"><h2 id="opponent-name">Bolt Bot</h2><span id="computer-hp">250 HP</span></div>
-      <div class="health-track" id="computer-health-track"><meter id="computer-meter" min="0" max="250" value="250" aria-label="Opponent health"></meter></div>
-      <div class="playfield"><div id="computer-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="computer-next" class="next" role="img"></div></aside></div>
-      <div class="conditions" id="computer-conditions"></div>
-      <p id="computer-status" class="status"></p>
-    </section>
     <div class="duel-stage" id="duel-stage">
       <div class="arena-scenery" aria-hidden="true">
         <span class="scenery-backdrop"></span><span class="scenery-feature"></span><span class="scenery-floor"></span>
@@ -58,6 +44,20 @@
         <span class="opponent-reaction" id="opponent-reaction" hidden></span>
       </div>
     </div>
+    <section class="fighter player" id="player-panel" aria-labelledby="player-name">
+      <div class="fighter-title"><h2 id="player-name">You</h2><span id="player-hp">250 HP</span></div>
+      <div class="health-track" id="player-health-track"><meter id="player-meter" min="0" max="250" value="250" aria-label="Your health"></meter></div>
+      <div class="playfield"><div id="player-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="player-next" class="next" role="img"></div></aside></div>
+      <div class="conditions" id="player-conditions"></div>
+      <p id="player-status" class="status" aria-live="polite"></p>
+    </section>
+    <section class="fighter computer" id="opponent-panel" aria-labelledby="opponent-name">
+      <div class="fighter-title"><h2 id="opponent-name">Bolt Bot</h2><span id="computer-hp">250 HP</span></div>
+      <div class="health-track" id="computer-health-track"><meter id="computer-meter" min="0" max="250" value="250" aria-label="Opponent health"></meter></div>
+      <div class="playfield"><div id="computer-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="computer-next" class="next" role="img"></div></aside></div>
+      <div class="conditions" id="computer-conditions"></div>
+      <p id="computer-status" class="status"></p>
+    </section>
   </div>
   <p id="message" class="message" role="status">Start a duel to begin.</p>
   <div class="controls" aria-label="Piece controls">
