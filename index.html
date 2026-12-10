@@ -10,7 +10,7 @@
 <body>
 <main>
   <header>
-    <div class="heading"><span class="crest" aria-hidden="true"><span class="tile potion"></span><span class="tile sword"></span></span><div><h1>Potion &amp; Blade</h1><p id="level-label">The Last Ember · Chapter 1 of 6</p></div></div>
+    <div class="heading"><span class="crest" aria-hidden="true"><span class="tile potion"></span><span class="tile sword"></span></span><div><h1>Potion &amp; Blade</h1><p id="level-label">The Last Ember · Chapter 1 of 6</p><p id="arena-name">Bolt Workshop</p></div></div>
     <div class="actions"><button id="sound" aria-pressed="false">Sound</button><button id="pause" disabled>Pause</button><button id="start" class="primary">Start duel</button></div>
   </header>
   <fieldset id="character-picker" class="character-picker">
@@ -27,36 +27,44 @@
     <p class="chapter-dialogue"><strong id="chapter-speaker"></strong> <q id="chapter-line"></q></p>
     <p class="chapter-feat"><strong id="feat-title"></strong> <span id="feat-description"></span></p>
   </section>
-  <div class="arena">
-    <div class="duel-stage" id="duel-stage">
+  <div class="arena" id="battlefield">
+    <section class="fighter player" id="player-panel" aria-labelledby="player-name">
       <div class="arena-scenery" aria-hidden="true">
         <span class="scenery-backdrop"></span><span class="scenery-feature"></span><span class="scenery-floor"></span>
       </div>
-      <span class="arena-name" id="arena-name">Bolt Workshop</span>
-      <div class="forge-reunion" aria-hidden="true">
-        <img src="assets/robot.png" alt=""><img src="assets/witch.png" alt="">
-      </div>
-      <div class="avatar-slot" aria-hidden="true" id="player-avatar">
-        <div class="avatar"><img id="player-sprite" src="assets/knight.png" alt=""></div>
-      </div>
-      <div class="avatar-slot" aria-hidden="true" id="computer-avatar">
-        <div class="avatar"><img id="opponent-sprite" src="assets/robot.png" alt=""></div>
-        <span class="opponent-reaction" id="opponent-reaction" hidden></span>
-      </div>
-    </div>
-    <section class="fighter player" id="player-panel" aria-labelledby="player-name">
       <div class="fighter-title"><h2 id="player-name">You</h2><span id="player-hp">250 HP</span></div>
       <div class="health-track" id="player-health-track"><meter id="player-meter" min="0" max="250" value="250" aria-label="Your health"></meter></div>
-      <div class="playfield"><div id="player-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="player-next" class="next" role="img"></div></aside></div>
+      <div class="playfield">
+        <div id="player-board" class="board" aria-hidden="true"></div>
+        <aside><h3>Next</h3><div id="player-next" class="next" role="img"></div></aside>
+      </div>
       <div class="conditions" id="player-conditions"></div>
-      <p id="player-status" class="status" aria-live="polite"></p>
+      <div class="action-row">
+        <p id="player-status" class="status" aria-live="polite"></p>
+        <div class="avatar-slot" aria-hidden="true" id="player-avatar">
+          <div class="avatar"><img id="player-sprite" src="assets/knight.png" alt=""></div>
+        </div>
+      </div>
     </section>
     <section class="fighter computer" id="opponent-panel" aria-labelledby="opponent-name">
+      <div class="arena-scenery" aria-hidden="true">
+        <span class="scenery-backdrop"></span><span class="scenery-feature"></span><span class="scenery-floor"></span>
+      </div>
       <div class="fighter-title"><h2 id="opponent-name">Bolt Bot</h2><span id="computer-hp">250 HP</span></div>
       <div class="health-track" id="computer-health-track"><meter id="computer-meter" min="0" max="250" value="250" aria-label="Opponent health"></meter></div>
-      <div class="playfield"><div id="computer-board" class="board" aria-hidden="true"></div><aside><h3>Next</h3><div id="computer-next" class="next" role="img"></div></aside></div>
+      <div class="playfield">
+        <aside><h3>Next</h3><div id="computer-next" class="next" role="img"></div></aside>
+        <div id="computer-board" class="board" aria-hidden="true"></div>
+      </div>
       <div class="conditions" id="computer-conditions"></div>
-      <p id="computer-status" class="status"></p>
+      <div class="action-row">
+        <p id="computer-status" class="status"></p>
+        <div class="avatar-slot" aria-hidden="true" id="computer-avatar">
+          <div class="avatar"><img id="opponent-sprite" src="assets/robot.png" alt=""></div>
+          <span class="opponent-reaction" id="opponent-reaction" hidden></span>
+        </div>
+      </div>
+      <div class="forge-reunion" aria-hidden="true"><img src="assets/robot.png" alt=""><img src="assets/witch.png" alt=""></div>
     </section>
   </div>
   <p id="message" class="message" role="status">Start a duel to begin.</p>

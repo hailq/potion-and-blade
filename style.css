@@ -24,8 +24,8 @@ button:hover:not(:disabled) { border-color: #f2bd71; }
 button:focus-visible, input:focus-visible { outline: 2px solid #f2bd71; outline-offset: 3px; }
 button:disabled { opacity: .5; cursor: default; }
 .primary { background: #f2bd71; color: #241923; border-color: #f2bd71; font-weight: 700; }
-.arena { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(5px, 2vw, 18px); }
-.fighter { container-type: inline-size; --accent: #70dac0; padding: clamp(5px, 1.5vw, 14px); border: 1px solid var(--line); border-radius: 12px; background: #1c1e25; min-width: 0; }
+.arena { position: relative; isolation: isolate; container-type: inline-size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(5px, 2vw, 18px); }
+.fighter { position: relative; --accent: #70dac0; padding: clamp(5px, 1.5vw, 14px); border: 1px solid var(--line); border-radius: 12px; background: #1c1e25; min-width: 0; }
 .computer { --accent: #f4a489; }
 h2 { font-size: clamp(14px, 3vw, 20px); color: var(--accent); }
 .fighter-title span { font-size: clamp(11px, 2.6vw, 14px); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -33,14 +33,14 @@ meter { width: 100%; height: 12px; margin: 5px 0 10px; accent-color: var(--accen
 meter::-webkit-meter-bar { background: #111217; border: 0; border-radius: 5px; }
 meter::-webkit-meter-optimum-value { background: var(--accent); border-radius: 5px; }
 meter::-moz-meter-bar { background: var(--accent); }
-.playfield { --cell: min(clamp(16px, 4.6vh, 42px), calc((100cqw - 17px) / 9)); display: flex; justify-content: center; gap: clamp(4px, 1.5vw, 13px); }
-.board { display: grid; grid-template-columns: repeat(var(--columns, 8), var(--cell)); grid-auto-rows: var(--cell); background: #101118; border: 1px solid #4b4d59; }
+.playfield { --cell: min(clamp(16px, 4.6vh, 42px), calc((100cqw - clamp(5px, 2vw, 18px) - clamp(20px, 6vw, 56px) - 34px) / 18)); display: grid; grid-template-columns: max-content max-content; justify-content: center; column-gap: clamp(4px, 1.5vw, 13px); }
+.board { position: relative; display: grid; grid-template-columns: repeat(var(--columns, 8), var(--cell)); grid-auto-rows: var(--cell); background: #101118; border: 1px solid #4b4d59; }
 .cell { border: 1px solid #20222b; border-radius: 4px; display: grid; place-items: center; }
 .ghost { border: 1px dashed #666775; }
 .clearing { filter: brightness(1.8); }
 h3 { font-size: clamp(11px, 2.8vw, 14px); margin-bottom: 4px; }
 .next { display: grid; grid-auto-rows: var(--cell); width: var(--cell); gap: 2px; }
-.status { margin-top: 8px; min-height: 2.5em; font-size: 13px; }
+.status { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
 .message { text-align: center; margin: 12px 0; color: #f2bd71; font-weight: 650; min-height: 1.5em; }
 .controls, .legend { justify-content: center; flex-wrap: wrap; gap: 6px; }
 kbd { color: #f2bd71; }
@@ -96,28 +96,31 @@ h2 { display: flex; align-items: center; gap: 5px; }
 .primary { background: linear-gradient(#ffe39b, #efb86f); box-shadow: 0 3px #7b4b46; }
 .controls button { background: linear-gradient(#46385e, #2e2544); border-color: #64547d; }
 
-.duel-stage {
-  grid-column: 1 / -1;
-  position: relative;
-  isolation: isolate;
+/* The existing action line doubles as the avatar position. */
+.fighter > :not(.arena-scenery, .forge-reunion) { position: relative; }
+.action-row {
   display: flex;
-  justify-content: space-around;
-  align-items: end;
-  height: clamp(88px, 14vh, 122px);
-  padding-bottom: 8px;
-  border: 1px solid #ffffff29;
-  border-radius: 12px;
-  background:
-    linear-gradient(0deg, #231930 0 13%, transparent 13%),
-    radial-gradient(ellipse at 25% 80%, #56757266, transparent 46%),
-    radial-gradient(ellipse at 75% 80%, #a95b8966, transparent 46%),
-    #2f2444;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+  min-height: 2.5rem;
+}
+.player .action-row { padding-inline-end: clamp(30px, calc(2vw + 23px), 44px); }
+.computer .action-row {
+  flex-direction: row-reverse;
+  padding-inline-start: clamp(30px, calc(2vw + 23px), 44px);
 }
 .avatar-slot {
   position: relative;
-  width: clamp(54px, 11vw, 88px);
+  z-index: 1;
+  width: clamp(44px, 7vw, 70px);
+  flex: none;
   aspect-ratio: 1;
+  pointer-events: none;
 }
+.avatar-slot:is(.frozen, .paralyzed),
+.avatar-slot:has(.avatar:is(.casting, .hit, .victory), .elemental-aftermath:is(.burning, .iced, .sparking)),
+#computer-avatar[data-reaction]:not([data-reaction=""]) { z-index: 3; }
 .avatar-slot::before {
   content: "";
   position: absolute;
@@ -133,8 +136,9 @@ h2 { display: flex; align-items: center; gap: 5px; }
   image-rendering: pixelated;
   animation: avatar-idle 1.35s ease-in-out infinite alternate;
 }
+#player-avatar:is([data-avatar="dragon"], [data-avatar="witch"]) img { scale: -1 1; }
 #computer-avatar img { animation-delay: -.7s; }
-.avatar.casting img, .duel-stage.paused .avatar img { animation-play-state: paused; }
+.avatar.casting img, .arena.paused .avatar img { animation-play-state: paused; }
 .avatar.hit img { filter: brightness(1.65) saturate(.75); }
 @keyframes avatar-idle {
   from { transform: translateY(0) scaleY(.97); }
@@ -142,7 +146,7 @@ h2 { display: flex; align-items: center; gap: 5px; }
 }
 .battle-prop, .impact-flash, .hp-float {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
   pointer-events: none;
   translate: -50% -50%;
 }
@@ -171,7 +175,7 @@ h2 { display: flex; align-items: center; gap: 5px; }
   clip-path: polygon(50% 0, 60% 35%, 90% 12%, 78% 44%, 100% 53%, 71% 65%, 85% 95%, 56% 78%, 38% 100%, 35% 72%, 0 78%, 23% 56%, 0 34%, 38% 40%);
 }
 .hp-float {
-  z-index: 3;
+  z-index: 6;
   color: #ffb0a2;
   font-weight: 800;
   white-space: nowrap;
@@ -216,39 +220,10 @@ h2 { display: flex; align-items: center; gap: 5px; }
   filter: drop-shadow(0 0 7px #ffe376);
 }
 
-/* Keep the animated scenery on the duel stage and the puzzle grids clean. */
-.arena-name {
-  position: absolute;
-  top: 6px;
-  left: 50%;
-  z-index: 1;
-  translate: -50% 0;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: #191328d9;
-  color: #efe0c2;
-  font-size: .8rem;
-  white-space: nowrap;
-}
-.duel-stage::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-  inset: 13% 8%;
-  background:
-    radial-gradient(circle at 5% 35%, var(--spark) 0 2px, transparent 3px),
-    radial-gradient(circle at 84% 21%, var(--spark) 0 2px, transparent 3px),
-    radial-gradient(circle at 61% 72%, var(--spark) 0 2px, transparent 3px),
-    radial-gradient(circle at 29% 64%, var(--spark) 0 1px, transparent 2px);
-  animation: stage-lights 2.5s ease-in-out infinite alternate;
-}
+#arena-name { color: #e6d4b8; font-size: .85rem; }
 [data-arena="robot"] { --spark: #f9a4d6; }
 [data-arena="witch"] { --spark: #c1f9c7; }
 [data-arena="dragon"] { --spark: #ffbf75; }
-@keyframes stage-lights { from { opacity: .25; } to { opacity: .95; } }
-.duel-stage.paused::after { animation-play-state: paused; }
-
 .character-picker {
   margin: 0 0 16px;
   padding: 10px;
@@ -299,7 +274,7 @@ h2 { display: flex; align-items: center; gap: 5px; }
 .conditions:empty { display: none; }
 .special-ready { color: #ffe38b; font-weight: 750; }
 .tile.clearing { animation: clear-pulse 245ms ease-in-out both; }
-.board.frozen .clearing, .arena:has(.duel-stage.paused) .clearing { animation-play-state: paused; }
+.board.frozen .clearing, .arena.paused .clearing { animation-play-state: paused; }
 @keyframes clear-pulse {
   0% { filter: brightness(1.15); transform: scale(.96); }
   70% { filter: brightness(1.9); transform: scale(1.06); }
@@ -335,17 +310,17 @@ h2 { display: flex; align-items: center; gap: 5px; }
 @keyframes smoke-puff { from { opacity: .9; } to { opacity: 0; translate: -12px -10px; scale: 1.4; } }
 @keyframes victory-hop { 50% { transform: translateY(-7px) rotate(-7deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .tile.clearing, .duel-stage::after, .avatar.victory img, [data-avatar="dragon"] .avatar.low-health::after { animation: none; }
+  .tile.clearing, .avatar.victory img, [data-avatar="dragon"] .avatar.low-health::after { animation: none; }
 }
 
 /* Each finisher has its own charge silhouette and impact geometry. */
-.special-layer, .special-banner {
+.special-layer {
   position: absolute;
   pointer-events: none;
   translate: -50% -50%;
 }
 .special-layer {
-  z-index: 2;
+  z-index: 4;
   width: clamp(64px, 12vw, 106px);
   aspect-ratio: 1;
   color: var(--edge);
@@ -380,21 +355,6 @@ h2 { display: flex; align-items: center; gap: 5px; }
   border: 2px solid var(--edge);
   border-radius: 50%;
   box-shadow: 0 0 13px var(--shine), inset 0 0 16px var(--shade);
-}
-.special-banner {
-  z-index: 4;
-  top: 7px;
-  translate: -50% 0;
-  width: max-content;
-  max-width: 42%;
-  text-align: center;
-  padding: 3px 8px;
-  border: 1px solid var(--edge);
-  border-radius: 4px;
-  background: #1a132e;
-  color: var(--edge);
-  font: 700 clamp(.7rem, 2.5vw, 1.08rem)/1.1 Georgia, serif;
-  text-shadow: 0 0 8px var(--shade);
 }
 .special-layer.fire i { border-radius: 90% 10% 75% 30%; background: #ffcf75; }
 .special-layer.fire.burst::after {
@@ -484,8 +444,8 @@ h2 { display: flex; align-items: center; gap: 5px; }
   from { opacity: .55; transform: translate(-1px, 1px); }
   to { opacity: 1; transform: translate(2px, -2px); }
 }
-.duel-stage.paused .elemental-aftermath::before,
-.duel-stage.paused .elemental-aftermath::after { animation-play-state: paused; }
+.arena.paused .elemental-aftermath::before,
+.arena.paused .elemental-aftermath::after { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
   .elemental-aftermath::before, .elemental-aftermath::after { animation: none; }
 }
@@ -496,8 +456,10 @@ h2 { display: flex; align-items: center; gap: 5px; }
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
-  z-index: -1;
+  z-index: 0;
+  opacity: .56;
 }
+.restored .arena-scenery { opacity: .75; }
 .arena-scenery span { position: absolute; }
 .scenery-backdrop { inset: 0; }
 .scenery-feature { inset: 8% 4% 14%; }
@@ -563,8 +525,8 @@ h2 { display: flex; align-items: center; gap: 5px; }
   z-index: 5;
   left: 64%;
   top: 36%;
-  min-width: max-content;
-  max-width: clamp(78px, 13vw, 132px);
+  width: max-content;
+  max-width: clamp(64px, 13vw, 132px);
   padding: 3px 6px;
   border: 1px solid var(--spark);
   border-radius: 6px;
@@ -574,10 +536,6 @@ h2 { display: flex; align-items: center; gap: 5px; }
   line-height: 1.1;
 }
 .opponent-reaction[hidden] { display: none; }
-#computer-avatar[data-reaction="special"] .opponent-reaction,
-#computer-avatar[data-reaction="win"] .opponent-reaction,
-#computer-avatar[data-reaction="loss"] .opponent-reaction,
-#computer-avatar[data-reaction="draw"] .opponent-reaction { left: auto; right: 70%; min-width: 0; width: max-content; }
 #computer-avatar[data-avatar="robot"][data-reaction="hit"] .avatar img { animation: bot-jolt 350ms steps(3, end) both; }
 #computer-avatar[data-avatar="witch"][data-reaction="hit"] .avatar img { animation: witch-duck 390ms ease-out both; }
 #computer-avatar[data-avatar="dragon"][data-reaction="hit"] .avatar img { animation: dragon-stomp 390ms ease-out both; }
@@ -600,11 +558,8 @@ h2 { display: flex; align-items: center; gap: 5px; }
   64% { transform: translateY(3px) scale(1.1, .86); }
 }
 @keyframes opponent-slump { to { transform: translateY(5px) rotate(11deg) scale(.9); opacity: .68; } }
-.duel-stage.paused #computer-avatar[data-reaction] .avatar img,
+.arena.paused #computer-avatar[data-reaction] .avatar img,
 #computer-avatar.frozen[data-reaction] .avatar img { animation-play-state: paused; }
-@media (max-width: 540px) {
-  .opponent-reaction { left: auto; right: 74%; min-width: 0; width: max-content; }
-}
 @media (prefers-reduced-motion: reduce) {
   #computer-avatar[data-avatar][data-reaction] .avatar img { animation: none; }
 }
@@ -646,20 +601,14 @@ h2 { display: flex; align-items: center; gap: 5px; }
 .forge-reunion {
   display: none;
   position: absolute;
-  left: 50%;
-  bottom: 9%;
-  translate: -50% 0;
+  z-index: 3;
+  right: 4px;
+  top: 44%;
   gap: 4px;
 }
 .forge-reunion img { width: clamp(24px, 6vw, 44px); image-rendering: pixelated; }
 [data-arena="dragon"].restored .forge-reunion { display: flex; }
 
-#computer-avatar[data-reaction="chapter"] .opponent-reaction {
-  left: auto;
-  right: 70%;
-  min-width: 0;
-  width: max-content;
-}
 [data-arena="dragon"].forge-flare .scenery-feature {
   box-shadow: 0 0 26px 6px #f67448c9, inset 0 0 15px #ffad57;
 }

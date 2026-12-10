@@ -99,9 +99,12 @@ const names = ['potion', 'sword', 'element', 'arrow'];
 const ACTION_WINDUP = 125;
 const ACTION_IMPACT = 460;
 const ACTION_END = 720;
-const SPECIAL_AFTERGLOW = 950;
-const AFTERMATH_DELAY = 400;
-const BURN_VISUAL_LENGTH = 1600;
+const SPECIAL_WINDUP = 200;
+const SPECIAL_IMPACT = 700;
+const SPECIAL_END = 1100;
+const SPECIAL_AFTERGLOW = 1450;
+const AFTERMATH_DELAY = 500;
+const BURN_VISUAL_LENGTH = 2200;
 const SPECIAL_NAMES = {
   fire: 'Dragonfall',
   snow: 'Whiteout',
@@ -110,7 +113,7 @@ const SPECIAL_NAMES = {
   sword: 'Mooncleaver',
   arrow: 'Starfall Volley',
 };
-const stage = document.getElementById('duel-stage');
+const battlefield = document.getElementById('battlefield');
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const get = id => document.getElementById(id);
 const start = get('start');
@@ -176,10 +179,8 @@ function makeFighter(id) {
   for (const effect of [prop, flash, damageNumber, healNumber]) effect.setAttribute('aria-hidden', 'true');
   const charge = makeSpecialLayer();
   const burst = makeSpecialLayer();
-  const banner = document.createElement('span');
-  banner.setAttribute('aria-hidden', 'true');
-  stage.append(charge, prop, burst, flash, banner, damageNumber, healNumber);
-  return { id, board, cells, preview, next, slot, sprite, aftermath, prop, flash, charge, burst, banner, damageNumber, healNumber, status: '' };
+  battlefield.append(charge, prop, burst, flash, damageNumber, healNumber);
+  return { id, board, cells, preview, next, slot, sprite, aftermath, prop, flash, charge, burst, damageNumber, healNumber, status: '' };
 }
 
 function makeSpecialLayer() {
@@ -474,11 +475,14 @@ function startAvatarAction(fighter) {
 function advanceAvatarAction(fighter) {
   const action = fighter.action;
   if (!action) return null;
-  if (!action.landed && fighter.clock - action.startedAt >= ACTION_IMPACT) {
+  const elapsed = fighter.clock - action.startedAt;
+  const impactAt = action.special ? SPECIAL_IMPACT : ACTION_IMPACT;
+  const endsAt = action.special ? SPECIAL_END : ACTION_END;
+  if (!action.landed && elapsed >= impactAt) {
     action.landed = true;
     return action;
   }
-  if (fighter.clock - action.startedAt >= ACTION_END) {
+  if (elapsed >= endsAt) {
     if (fighter.actions.length) {
       startAvatarAction(fighter);
     } else {
@@ -504,8 +508,11 @@ function renderAvatar(fighter, source, target) {
   const elapsed = action ? fighter.clock - action.startedAt : 0;
   const type = action?.type;
   const direction = Math.sign(target.x - source.x);
-  const approach = Math.min(1, Math.max(0, (elapsed - ACTION_WINDUP) / (ACTION_IMPACT - ACTION_WINDUP)));
-  const retreat = Math.min(1, Math.max(0, (elapsed - ACTION_IMPACT) / (ACTION_END - ACTION_IMPACT)));
+  const windup = action?.special ? SPECIAL_WINDUP : ACTION_WINDUP;
+  const impactAt = action?.special ? SPECIAL_IMPACT : ACTION_IMPACT;
+  const endsAt = action?.special ? SPECIAL_END : ACTION_END;
+  const approach = Math.min(1, Math.max(0, (elapsed - windup) / (impactAt - windup)));
+  const retreat = Math.min(1, Math.max(0, (elapsed - impactAt) / (endsAt - impactAt)));
   const swordReach = (target.x - source.x) - direction * target.size * 0.55;
   const dash = type === 'sword' && !action.special ? swordReach * approach * (1 - retreat) : 0;
   const lift = type === 'potion' ? -Math.sin(approach * Math.PI / 2) * (1 - retreat) * 5 : 0;
@@ -519,15 +526,15 @@ function renderAvatar(fighter, source, target) {
 
   if (fighter.id === 'computer') renderOpponentReaction(fighter, elapsed);
 
-  prop.hidden = !type || (elapsed > ACTION_IMPACT + 70 && type !== 'potion');
+  prop.hidden = !type || (elapsed > impactAt + (action.special ? 140 : 70) && type !== 'potion');
   if (!prop.hidden) {
     const potion = type === 'potion';
     const flight = potion || type === 'sword' || (action.special && type === 'lightning') ? 0 : approach;
     const travel = (target.x - source.x) * flight;
     const arc = type === 'arrow' ? -source.size * 0.65 * Math.sin(approach * Math.PI) : 0;
-    const x = action.special && !potion && elapsed >= ACTION_IMPACT ? target.x : source.x + (reduced ? 0 : dash + travel) + direction * source.size * 0.3 * (1 - flight);
+    const x = action.special && !potion && elapsed >= impactAt ? target.x : source.x + (reduced ? 0 : dash + travel) + direction * source.size * 0.3 * (1 - flight);
     const y = source.y + (reduced ? 0 : lift + arc) + (potion ? source.size * (0.22 - 0.42 * approach) : 0);
-    prop.className = 'battle-prop ' + type + (action.special ? ' special' : type === 'arrow' && elapsed < ACTION_WINDUP ? ' drawing' : '');
+    prop.className = 'battle-prop ' + type + (action.special ? ' special' : type === 'arrow' && elapsed < windup ? ' drawing' : '');
     prop.style.setProperty('--facing', direction);
     prop.style.setProperty('--angle', (potion ? direction * -55 * approach : direction * (type === 'sword' ? 25 + 85 * approach : type === 'arrow' ? 41 : 0)) + 'deg');
     prop.style.left = x + 'px';
@@ -537,7 +544,7 @@ function renderAvatar(fighter, source, target) {
   }
 
   const age = feedback ? time - feedback.at : Infinity;
-  const burstDuration = feedback?.special ? 520 : 260;
+  const burstDuration = feedback?.special ? 740 : 260;
   flash.hidden = age >= burstDuration;
   if (!flash.hidden) {
     flash.className = 'impact-flash ' + feedback.type + (feedback.special ? ' special' : '');
@@ -559,7 +566,7 @@ function renderOpponentReaction(fighter, elapsed) {
     reaction = victor === computer ? 'win' : victor === player ? 'loss' : 'draw';
   } else if (fighter.damage && time - fighter.damage.at < 420) {
     reaction = 'hit';
-  } else if (fighter.action?.special && elapsed < ACTION_IMPACT) {
+  } else if (fighter.action?.special && elapsed < SPECIAL_IMPACT) {
     reaction = 'special';
   } else if (time - workshopReactionAt < 1350 ||
     (currentLevel().sprite === 'witch' && player.frozenUntil > 0 && time >= player.frozenUntil && time - player.frozenUntil < 1350)) {
@@ -585,22 +592,15 @@ function renderAftermath(fighter) {
 }
 
 function renderSpecial(fighter, source, elapsed, feedbackAge) {
-  const { action, feedback, charge, burst, banner } = fighter;
+  const { action, feedback, charge, burst } = fighter;
   const reduced = motionPreference.matches;
-  const charging = Boolean(action?.special && elapsed < ACTION_IMPACT);
+  const charging = Boolean(action?.special && elapsed < SPECIAL_IMPACT);
   const bursting = Boolean(feedback?.special && feedbackAge < SPECIAL_AFTERGLOW);
 
   charge.hidden = !charging;
   burst.hidden = !bursting;
-  banner.hidden = !action?.special;
-
-  if (!banner.hidden) {
-    banner.className = 'special-banner ' + action.type;
-    if (banner.textContent !== action.name) banner.textContent = action.name;
-    banner.style.left = source.x + 'px';
-  }
   if (charging) {
-    const progress = elapsed / ACTION_IMPACT;
+    const progress = elapsed / SPECIAL_IMPACT;
     paintSpecialLayer(charge, 'charge', action.type, source, reduced ? 1 : 0.6 + progress * 0.5,
       reduced ? 0 : -progress * 145, reduced ? 0.7 : 0.25 + progress * 0.7, reduced ? 17 : 40 - progress * 20);
   }
@@ -634,8 +634,8 @@ function renderNumber(element, feedback, source, offset) {
 }
 
 function renderDuel() {
-  stage.classList.toggle('forge-flare', state === 'playing' && currentLevel().sprite === 'dragon' && computer.hp > 0 && computer.hp <= 25);
-  const bounds = stage.getBoundingClientRect();
+  battlefield.classList.toggle('forge-flare', state === 'playing' && currentLevel().sprite === 'dragon' && computer.hp > 0 && computer.hp <= 25);
+  const bounds = battlefield.getBoundingClientRect();
   const positions = fighters.map(({ slot }) => {
     const rect = slot.getBoundingClientRect();
     return { x: rect.left - bounds.left + rect.width / 2, y: rect.top - bounds.top + rect.height / 2, size: rect.width };
@@ -814,7 +814,7 @@ function render(fighter) {
 }
 
 function updateControls() {
-  stage.classList.toggle('paused', state === 'paused');
+  battlefield.classList.toggle('paused', state === 'paused');
   pause.disabled = state !== 'playing' && state !== 'paused';
   pause.textContent = state === 'paused' ? 'Resume' : 'Pause';
   characterPicker.disabled = state === 'playing' || state === 'paused';
@@ -836,7 +836,7 @@ function renderCharacter() {
 function renderLevel() {
   const level = currentLevel();
   computer.element = level.element;
-  stage.dataset.arena = level.sprite;
+  battlefield.dataset.arena = level.sprite;
   arenaMessage.textContent = level.arena;
   renderCharacter();
   get('level-label').textContent = 'The Last Ember · Chapter ' + (levelIndex + 1) + ' of ' + LEVELS.length;
@@ -850,7 +850,7 @@ function renderChapter() {
   const level = currentLevel();
   const chapter = CHAPTERS[level.sprite];
   const completed = state === 'over' && roundWon;
-  stage.classList.toggle('restored', completed);
+  battlefield.classList.toggle('restored', completed);
   get('chapter-card').hidden = state === 'playing' || state === 'paused';
   get('chapter-title').textContent = completed && levelIndex === LEVELS.length - 1 ? 'The Valley Rekindled' : chapter.title;
   get('chapter-story').textContent = completed ? chapter.victory : chapter.intro;
