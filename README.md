@@ -25,3 +25,18 @@ Match three or more blocks in a row, column, or diagonal. Potions heal, while sw
 Win all six duels to unlock an untimed finale. One final Fire match lights the valley’s six hearths.
 
 Each chapter has an optional feat. Earned feats are saved locally when browser storage is available.
+
+## Online Duel
+
+Run the server with Node.js 20 or newer.
+
+```sh
+npm ci
+npm start
+```
+
+Open the game at `http://localhost:8080` and select **Online duel**. Enter a username to create or join a private room. The creator shares the invite and can choose the match background in the lobby. Both players choose a fighter and select **Ready**. The room host can change the background between rounds. After a duel, the room shows the winner and updates the room’s wins score. Both can ready up again and change fighters before the rematch.
+
+For players on different devices, run the server on a host both can reach. Set `HOST=0.0.0.0` and, for HTTPS hosting, set `PUBLIC_ORIGIN` to the exact public origin and forward WebSocket upgrades at `/duel` through the reverse proxy. Invite links use the server address from the browser. A localhost invite works only on the host computer. Serve both the game files and WebSocket endpoint from the same origin.
+
+Both players can pick any of the eight fighters and see the same combat animations as the campaign. Both players receive the same piece sequence, with the elemental blocks adapted to their fighters. The server settles matches and damage. Online duels use the same board layout, cascade pacing, and elemental special timings as the campaign. Iron Warden, Rime Golem, and Veil Moth still bring their signature board hazards. A disconnected player has 20 seconds to rejoin. Rooms and match state are held in memory for the lifetime of the server process.

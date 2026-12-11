@@ -1,17 +1,7 @@
 'use strict';
 
-const WIDTH = 8;
-const HEIGHT = 14;
-const FALL = 620;
-const MAX_HP = 250;
-const EMBER_PHASE_HP = 125;
-const SPECIAL_COMBO = 3;
-const FROST_LINE = HEIGHT - 5;
-const HAZARDS = {
-  seal: { label: 'Columns sealed', duration: 10300 },
-  frost: { label: 'Bottom rows frozen', duration: 9500 },
-  veil: { label: 'Tiles concealed', duration: 9000, revealLength: 4600, patchWidth: 3, patchHeight: 4 },
-};
+const { WIDTH, HEIGHT, FALL, MAX_HP, SPECIAL_COMBO, canPlace, landingRow, put, findGroups, clearGroups, cycle, matchEffect } = globalThis.PotionRules;
+const { FROST_LINE, HAZARDS, chooseSealColumns, createHazard, isVeilRevealed } = globalThis.PotionRules;
 const LEVELS = [
   { name: 'Bolt Bot', arena: 'Bolt Workshop', sprite: 'robot', element: 'lightning', accent: '#f7a6d6', reaction: 1275, move: 315, noise: 30, comboBias: 24, lookAhead: 0.68, candidateLimit: 12 },
   { name: 'Hex Witch', arena: 'Moonlit Grove', sprite: 'witch', element: 'snow', accent: '#c6a7ff', reaction: 885, move: 225, noise: 11 },
@@ -88,37 +78,11 @@ const CHARACTERS = {
   lightning: { name: 'Storm Knight', sprite: 'knight', accent: '#ffe285' },
 };
 const CLEAR = 245;
-const TYPES = {
-  potion: { healing: 10, damage: 0 },
-  sword: { healing: 0, damage: 15 },
-  fire: { healing: 0, damage: 10 },
-  arrow: { healing: 0, damage: 5 },
-  snow: { healing: 0, damage: 10 },
-  lightning: { healing: 0, damage: 10 },
-};
 const names = ['potion', 'sword', 'element', 'arrow'];
-const ACTION_WINDUP = 125;
-const ACTION_IMPACT = 460;
-const ACTION_END = 720;
-const SPECIAL_WINDUP = 200;
-const SPECIAL_IMPACT = 700;
-const SPECIAL_END = 1100;
-const BOLT_SPECIAL_IMPACT = 1050;
-const BOLT_SPECIAL_COOLDOWN = 2000;
-const SPECIAL_AFTERGLOW = 1450;
-const ELEMENTAL_IMPACT = 900;
-const ELEMENTAL_END = 1450;
-const ELEMENTAL_AFTERGLOW = 1900;
-const BLIZZARD_VISUAL_LENGTH = 4100;
-const ICE_CRACK_LENGTH = 550;
-const ICE_SHATTER_LENGTH = 700;
-const SKY_STRIKE_VISUAL_LENGTH = 1300;
-const BOARD_BOLTS_VISUAL_LENGTH = 1750;
-const LIGHTNING_FLASH_LENGTH = 240;
-const LIGHTNING_RELEASE_LENGTH = 700;
-const AFTERMATH_DELAY = 500;
-const BURN_VISUAL_LENGTH = AFTERMATH_DELAY + 6550;
-const BURN_FALL_MULTIPLIER = 3.5;
+const { BOLT_SPECIAL_IMPACT, BOLT_SPECIAL_COOLDOWN, EMBER_PHASE_HP, actionTiming, ELEMENTAL_STATUS, controlDuration } = globalThis.PotionRules;
+const { AFTERMATH_DELAY, createCombatView, renderCombat, aftermathEndsAt, specialAfterglow } = globalThis.PotionCombat;
+const BURN_VISUAL_LENGTH = AFTERMATH_DELAY + ELEMENTAL_STATUS.fire.duration;
+const BURN_FALL_MULTIPLIER = ELEMENTAL_STATUS.fire.fallMultiplier;
 const SPECIAL_NAMES = {
   fire: 'Dragonfall',
   snow: 'Whiteout',
@@ -128,7 +92,6 @@ const SPECIAL_NAMES = {
   arrow: 'Starfall Volley',
 };
 const battlefield = document.getElementById('battlefield');
-const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const get = id => document.getElementById(id);
 const start = get('start');
 const pause = get('pause');
@@ -146,7 +109,6 @@ const soundButton = get('sound');
 let audio;
 let soundEnabled = false;
 const controls = [...document.querySelectorAll('[data-action]')];
-const directions = [[1, 0], [0, 1], [1, 1], [-1, 1]];
 let sequence = [];
 let state = 'ready';
 let levelIndex = 0;
@@ -186,52 +148,9 @@ function makeFighter(id) {
   const cells = Array.from({ length: WIDTH * HEIGHT }, () => document.createElement('div'));
   const preview = get(id + '-next');
   const next = Array.from({ length: 3 }, () => document.createElement('div'));
-  const blizzard = document.createElement('div');
-  blizzard.className = 'special-blizzard';
-  blizzard.hidden = true;
-  const electricField = document.createElement('div');
-  electricField.className = 'electric-field';
-  electricField.hidden = true;
-  const boardBolts = document.createElement('div');
-  boardBolts.className = 'board-bolts';
-  electricField.append(boardBolts);
-  board.append(...cells, blizzard, electricField);
+  board.append(...cells);
   preview.append(...next);
-  const slot = get(id + '-avatar');
-  const sprite = slot.querySelector('.avatar');
-  const aftermath = document.createElement('div');
-  aftermath.className = 'elemental-aftermath';
-  aftermath.setAttribute('aria-hidden', 'true');
-  const iceShards = makeSpecialLayer();
-  iceShards.className = 'ice-shards';
-  const releaseSparks = makeSpecialLayer();
-  releaseSparks.className = 'release-sparks';
-  slot.append(aftermath, iceShards, releaseSparks);
-  const prop = document.createElement('div');
-  const flash = document.createElement('div');
-  const damageNumber = document.createElement('div');
-  const healNumber = document.createElement('div');
-  for (const effect of [prop, flash, damageNumber, healNumber]) effect.setAttribute('aria-hidden', 'true');
-  const charge = makeSpecialLayer();
-  const burst = makeSpecialLayer();
-  const skyStrike = document.createElement('div');
-  skyStrike.className = 'sky-strike';
-  skyStrike.hidden = true;
-  skyStrike.setAttribute('aria-hidden', 'true');
-  battlefield.append(charge, prop, burst, flash, skyStrike, damageNumber, healNumber);
-  return { id, board, cells, preview, next, slot, sprite, aftermath, iceShards, releaseSparks, prop, flash, blizzard, skyStrike, electricField, boardBolts, charge, burst, damageNumber, healNumber, status: '' };
-}
-
-function makeSpecialLayer() {
-  const layer = document.createElement('div');
-  layer.setAttribute('aria-hidden', 'true');
-  layer.hidden = true;
-  for (let index = 0; index < 8; index++) {
-    const particle = document.createElement('i');
-    particle.style.setProperty('--ray', index * 45 + 'deg');
-    layer.append(particle);
-  }
-  return layer;
+  return { id, board, cells, preview, next, ...createCombatView(board, get(id + '-avatar'), battlefield), status: '' };
 }
 
 const player = makeFighter('player');
@@ -249,86 +168,18 @@ function pieceAt(index, fighter) {
 function reset(fighter) {
   Object.assign(fighter, {
     grid: Array(WIDTH * HEIGHT).fill(null), hp: MAX_HP, index: 0, piece: null,
-    groups: [], combo: 0, status: '', clock: 0, fallClock: 0, burnFallUntil: 0, frozenUntil: 0, paralyzedUntil: 0, burnAt: -Infinity, frostAt: -Infinity, stunAt: -Infinity, inputAt: 0, toppedOut: false, lastMatch: null,
+    groups: [], combo: 0, status: '', clock: 0, fallClock: 0, burnFallUntil: 0, frozenUntil: 0, paralyzedUntil: 0, burnVisualLength: BURN_VISUAL_LENGTH - AFTERMATH_DELAY, burnAt: -Infinity, frostAt: -Infinity, stunAt: -Infinity, inputAt: 0, toppedOut: false, lastMatch: null,
     hazard: null, thawPending: false, specialReadyAt: 0, boardWaitingForAction: false, actions: [], action: null, feedback: null, damage: null, healing: null,
   });
 }
 
-function canPlace(grid, x, y) {
-  if (x < 0 || x >= WIDTH || y < 0 || y + 2 >= HEIGHT) return false;
-  return [0, 1, 2].every(offset => !grid[(y + offset) * WIDTH + x]);
-}
-
-function landingRow(grid, x, y) {
-  while (canPlace(grid, x, y + 1)) y++;
-  return y;
-}
-
-function put(grid, blocks, x, y) {
-  blocks.forEach((type, offset) => { grid[(y + offset) * WIDTH + x] = type; });
-}
-
-function findGroups(grid, limit = HEIGHT) {
-  const groups = [];
-  const at = (x, y) => x >= 0 && x < WIDTH && y >= 0 && y < limit ? grid[y * WIDTH + x] : null;
-  grid.forEach((type, index) => {
-    if (!type || index >= limit * WIDTH) return;
-    const x = index % WIDTH;
-    const y = Math.floor(index / WIDTH);
-    for (const [dx, dy] of directions) {
-      if (at(x - dx, y - dy) === type) continue;
-      const line = new Set();
-      for (let cx = x, cy = y; at(cx, cy) === type; cx += dx, cy += dy) {
-        line.add(cy * WIDTH + cx);
-      }
-      if (line.size < 3) continue;
-      for (let i = groups.length - 1; i >= 0; i--) {
-        if ([...groups[i].cells].some(cell => line.has(cell))) {
-          for (const cell of groups[i].cells) line.add(cell);
-          groups.splice(i, 1);
-        }
-      }
-      groups.push({ type, cells: line });
-    }
-  });
-  return groups;
-}
-
-function clearGroups(grid, groups, limit = HEIGHT) {
-  for (const group of groups) for (const index of group.cells) grid[index] = null;
-  for (let x = 0; x < WIDTH; x++) {
-    let bottom = limit - 1;
-    for (let y = bottom; y >= 0; y--) {
-      const type = grid[y * WIDTH + x];
-      if (type) grid[bottom-- * WIDTH + x] = type;
-    }
-    while (bottom >= 0) grid[bottom-- * WIDTH + x] = null;
-  }
-}
-
-function cycle(blocks) {
-  blocks.push(blocks.shift());
-}
-
-function matchEffect({ type, cells }, combo) {
-  const sizePercent = cells.size === 3 ? 100 : cells.size === 4 ? 150 : 130 + (cells.size - 5) * 15;
-  const comboPercent = 100 + (combo - 1) * 10;
-  const { healing, damage } = TYPES[type];
-  return {
-    type, size: cells.size, combo,
-    healing: Math.round(healing * sizePercent * comboPercent / 10000),
-    damage: Math.round(damage * sizePercent * comboPercent / 10000),
-  };
-}
-
 function specialEffect(type, combo) {
   const status = type === 'snow' ? 'frozen' : type === 'lightning' ? 'paralyzed' : null;
-  const baseDuration = type === 'snow' ? 5300 : type === 'lightning' ? 8850 : 0;
   return {
     type, combo, special: true, name: SPECIAL_NAMES[type], status,
     healing: type === 'potion' ? 12 * combo : 0,
     damage: type === 'potion' ? 0 : type === 'fire' ? Math.round(25 * combo / SPECIAL_COMBO) : 5 * combo,
-    duration: Math.round(baseDuration * combo / SPECIAL_COMBO),
+    duration: controlDuration(type, combo),
   };
 }
 
@@ -405,37 +256,9 @@ function chooseMove(fighter) {
   return best;
 }
 
-function chooseSealColumns(fighter) {
-  const columns = Array.from({ length: WIDTH }, (_, x) => x)
-    .filter(x => x !== spawnColumn && x !== fighter.piece?.x);
-  const first = columns.splice(Math.floor(Math.random() * columns.length), 1)[0];
-  const second = columns[Math.floor(Math.random() * columns.length)];
-  return new Set([first, second]);
-}
-
 function applyHazard(fighter, kind, sealColumns) {
-  const hazard = { kind, until: time + HAZARDS[kind].duration, cells: new Set() };
-  if (kind === 'seal') {
-    hazard.cells = sealColumns ?? chooseSealColumns(fighter);
-  } else if (kind === 'veil') {
-    const { patchWidth, patchHeight } = HAZARDS.veil;
-    const halfWidth = WIDTH / 2;
-    for (const startX of [0, halfWidth]) {
-      const x = startX + Math.floor(Math.random() * (halfWidth - patchWidth + 1));
-      const y = HEIGHT - patchHeight - Math.floor(Math.random() * 5);
-      for (let row = y; row < y + patchHeight; row++) {
-        for (let column = x; column < x + patchWidth; column++) {
-          hazard.cells.add(row * WIDTH + column);
-        }
-      }
-    }
-  }
-  if (kind === 'frost') {
-    fighter.thawPending = true;
-    const piece = fighter.piece;
-    hazard.fallingPiece = piece && piece.y + piece.blocks.length > FROST_LINE ? piece : null;
-  }
-  fighter.hazard = hazard;
+  fighter.hazard = createHazard(kind, time, fighter.piece, spawnColumn, sealColumns);
+  if (kind === 'frost') fighter.thawPending = true;
 }
 
 function activeHazard(fighter) {
@@ -542,32 +365,15 @@ function resolve(fighter) {
   else fighter.boardWaitingForAction = true;
 }
 
-function isElementalSpecial(action) {
-  return action?.special && ['fire', 'snow', 'lightning'].includes(action.type);
-}
-
-function specialAfterglow(effect) {
-  return isElementalSpecial(effect) ? ELEMENTAL_AFTERGLOW : SPECIAL_AFTERGLOW;
-}
-
-function actionTiming(move, boltCharge = false) {
-  if (!move.special) return { impactAt: ACTION_IMPACT, endsAt: ACTION_END };
-  if (boltCharge) {
-    return { impactAt: BOLT_SPECIAL_IMPACT, endsAt: BOLT_SPECIAL_IMPACT + ELEMENTAL_END - ELEMENTAL_IMPACT };
-  }
-  if (isElementalSpecial(move)) return { impactAt: ELEMENTAL_IMPACT, endsAt: ELEMENTAL_END };
-  return { impactAt: SPECIAL_IMPACT, endsAt: SPECIAL_END };
-}
-
 function startAvatarAction(fighter) {
   const move = fighter.actions.shift();
   const { size, combo, special, name } = move;
   const boltCharge = Boolean(special && fighter === computer && currentLevel().sprite === 'robot');
   fighter.action = {
-    ...move, ...actionTiming(move, boltCharge), startedAt: fighter.clock, landed: false, boltCharge,
+    ...move, ...actionTiming(move, boltCharge ? BOLT_SPECIAL_IMPACT : undefined), startedAt: fighter.clock, landed: false, boltCharge,
   };
   if (special && fighter === computer && currentLevel().hazard === 'seal') {
-    fighter.action.sealColumns = chooseSealColumns(player);
+    fighter.action.sealColumns = chooseSealColumns(player.piece?.x, spawnColumn);
   }
   const details = special ? name : size + '-block match';
   fighter.status = [details, combo > 1 && 'Combo ' + combo, combo >= SPECIAL_COMBO && !special && time >= fighter.specialReadyAt && 'Special ready'].filter(Boolean).join(' · ');
@@ -606,65 +412,6 @@ function showImpact(fighter, impact, amount) {
   fighter[type === 'potion' ? 'healing' : 'damage'] = fighter.feedback;
 }
 
-function renderAvatar(fighter, source, target) {
-  const { action, feedback, sprite, prop, flash, damage, healing, damageNumber, healNumber } = fighter;
-  const reduced = motionPreference.matches;
-  const elapsed = action ? fighter.clock - action.startedAt : 0;
-  const type = action?.type;
-  const direction = Math.sign(target.x - source.x);
-  const windup = action?.special ? SPECIAL_WINDUP : ACTION_WINDUP;
-  const impactAt = action?.impactAt ?? ACTION_IMPACT;
-  const endsAt = action?.endsAt ?? ACTION_END;
-  const approach = Math.min(1, Math.max(0, (elapsed - windup) / (impactAt - windup)));
-  const retreat = Math.min(1, Math.max(0, (elapsed - impactAt) / (endsAt - impactAt)));
-  const swordReach = (target.x - source.x) - direction * target.size * 0.55;
-  const dash = type === 'sword' && !action.special ? swordReach * approach * (1 - retreat) : 0;
-  const lift = type === 'potion' ? -Math.sin(approach * Math.PI / 2) * (1 - retreat) * 5 : 0;
-  const hit = damage && time - damage.at < 150;
-  const tilt = type === 'potion' ? direction * -12 * approach * (1 - retreat) : hit ? -direction * 10 : 0;
-  sprite.style.transform = reduced ? '' : 'translate(' + dash + 'px,' + lift + 'px) rotate(' + tilt + 'deg)';
-  sprite.classList.toggle('hit', Boolean(hit));
-  sprite.classList.toggle('casting', Boolean(type));
-  sprite.classList.toggle('low-health', fighter.hp > 0 && fighter.hp <= 25);
-  sprite.classList.toggle('victory', state === 'over' && fighter === victor);
-
-  if (fighter.id === 'computer') renderOpponentReaction(fighter);
-
-  prop.hidden = !type || (elapsed > impactAt + (action.special ? 140 : 70) && type !== 'potion');
-  if (!prop.hidden) {
-    const potion = type === 'potion';
-    const flight = potion || type === 'sword' || (action.special && type === 'lightning') ? 0 : approach;
-    const travel = (target.x - source.x) * flight;
-    const arc = type === 'arrow' ? -source.size * 0.65 * Math.sin(approach * Math.PI) : 0;
-    const x = action.special && !potion && elapsed >= impactAt ? target.x : source.x + (reduced ? 0 : dash + travel) + direction * source.size * 0.3 * (1 - flight);
-    const fireArc = action.special && type === 'fire' ? -source.size * 0.75 * Math.sin(Math.PI * approach) : 0;
-    const y = source.y + (reduced ? 0 : lift + arc + fireArc) + (potion ? source.size * (0.22 - 0.42 * approach) : 0);
-    prop.className = 'battle-prop ' + type + (action.special ? ' special' : type === 'arrow' && elapsed < windup ? ' drawing' : '');
-    prop.style.setProperty('--facing', direction);
-    prop.style.setProperty('--angle', (potion ? direction * -55 * approach : direction * (type === 'sword' ? 25 + 85 * approach : type === 'arrow' ? 41 : 0)) + 'deg');
-    prop.style.left = x + 'px';
-    prop.style.top = y + 'px';
-    prop.style.opacity = potion ? 1 - retreat : 1;
-    prop.style.scale = action.special && !reduced ? 0.65 + approach * 0.65 : 1;
-  }
-
-  const age = feedback ? time - feedback.at : Infinity;
-  const burstDuration = isElementalSpecial(feedback) ? 1050 : feedback?.special ? 740 : 260;
-  flash.hidden = age >= burstDuration;
-  if (!flash.hidden) {
-    flash.className = 'impact-flash ' + feedback.type + (feedback.special ? ' special' : '');
-    flash.style.left = source.x + 'px';
-    flash.style.top = source.y + 'px';
-    flash.style.opacity = 1 - age / burstDuration;
-    flash.style.scale = reduced ? '1' : 0.65 + age / (feedback.special ? 200 : 240);
-  }
-  renderSpecial(fighter, source, elapsed, age);
-  renderAftermath(fighter);
-  renderElementalSpectacle(fighter, source);
-  renderNumber(damageNumber, damage, source, healing && time - healing.at < 650 ? 16 : 0);
-  renderNumber(healNumber, healing, source, 0);
-}
-
 function renderOpponentReaction(fighter) {
   const bubble = get('opponent-reaction');
   let reaction = '';
@@ -688,119 +435,10 @@ function renderOpponentReaction(fighter) {
   bubble.textContent = reaction ? OPPONENT_REACTIONS[currentLevel().sprite][reaction] : '';
 }
 
-function aftermathEndsAt(fighter) {
-  const iceEndsAt = fighter.frostAt === -Infinity ? 0 : fighter.frozenUntil + ICE_SHATTER_LENGTH;
-  const sparksEndAt = fighter.stunAt === -Infinity ? 0 : fighter.paralyzedUntil + LIGHTNING_RELEASE_LENGTH;
-  return Math.max(fighter.burnAt + BURN_VISUAL_LENGTH, iceEndsAt, sparksEndAt);
-}
-
-function renderAftermath(fighter) {
-  const { aftermath, iceShards, releaseSparks, burnAt, frostAt, stunAt, frozenUntil, paralyzedUntil } = fighter;
-  const iced = time >= frostAt + AFTERMATH_DELAY && time < frozenUntil;
-  const thawAge = time - frozenUntil;
-
-  aftermath.classList.toggle('burning', time >= burnAt + AFTERMATH_DELAY && time < burnAt + BURN_VISUAL_LENGTH);
-  aftermath.classList.toggle('iced', iced);
-  aftermath.classList.toggle('cracking', iced && thawAge >= -ICE_CRACK_LENGTH);
-  renderRelease(iceShards, frostAt, thawAge, ICE_SHATTER_LENGTH);
-  aftermath.classList.toggle('sparking', time >= stunAt + AFTERMATH_DELAY && time < paralyzedUntil);
-  renderRelease(releaseSparks, stunAt, time - paralyzedUntil, LIGHTNING_RELEASE_LENGTH);
-}
-
-function renderRelease(layer, impactAt, age, duration) {
-  layer.hidden = impactAt === -Infinity || age < 0 || age >= duration;
-  if (layer.hidden) return;
-  const progress = age / duration;
-  const reduced = motionPreference.matches;
-  layer.style.setProperty('--scatter', (reduced ? 46 : 28 + 78 * progress) + '%');
-  layer.style.setProperty('--twist', (reduced ? 0 : 40 + 120 * progress) + 'deg');
-  layer.style.opacity = 1 - progress;
-}
-
-function renderElementalSpectacle(fighter, source) {
-  const { blizzard, skyStrike, electricField, boardBolts, frostAt, stunAt, paralyzedUntil } = fighter;
-  const snowAge = time - frostAt;
-  blizzard.hidden = snowAge < 0 || snowAge >= BLIZZARD_VISUAL_LENGTH;
-  if (!blizzard.hidden) {
-    blizzard.style.opacity = Math.min(1, (BLIZZARD_VISUAL_LENGTH - snowAge) / 1050);
-  }
-
-  const strikeAge = time - stunAt;
-  electricField.hidden = strikeAge < 0 || time >= paralyzedUntil;
-  if (!electricField.hidden) {
-    const remaining = paralyzedUntil - time;
-    electricField.style.opacity = Math.min(1, remaining / 650);
-    boardBolts.style.opacity = Math.max(0, 1 - strikeAge / BOARD_BOLTS_VISUAL_LENGTH);
-    const flashStrength = motionPreference.matches ? 0.34 : 0.86;
-    electricField.style.setProperty('--strike-flash', flashStrength * Math.max(0, 1 - strikeAge / LIGHTNING_FLASH_LENGTH));
-  }
-
-  skyStrike.hidden = strikeAge < 0 || strikeAge >= SKY_STRIKE_VISUAL_LENGTH;
-  if (!skyStrike.hidden) {
-    const strikeHeight = Math.max(source.y - source.boardTop + source.size * 0.44, source.size * 2);
-    skyStrike.style.left = source.x + 'px';
-    skyStrike.style.top = source.y + source.size * 0.18 - strikeHeight + 'px';
-    skyStrike.style.height = strikeHeight + 'px';
-    skyStrike.style.opacity = (1 - strikeAge / SKY_STRIKE_VISUAL_LENGTH) ** 1.4;
-  }
-}
-
-function renderSpecial(fighter, source, elapsed, feedbackAge) {
-  const { action, feedback, charge, burst } = fighter;
-  const reduced = motionPreference.matches;
-  const charging = Boolean(action?.special && !action.landed);
-  const afterglow = specialAfterglow(feedback);
-  const bursting = Boolean(feedback?.special && feedbackAge < afterglow);
-
-  charge.hidden = !charging;
-  burst.hidden = !bursting;
-  if (charging) {
-    const progress = Math.min(1, elapsed / action.impactAt);
-    paintSpecialLayer(charge, 'charge', action.type, source, reduced ? 1 : 0.6 + progress * 0.5,
-      reduced ? 0 : -progress * 145, reduced ? 0.7 : 0.25 + progress * 0.7, reduced ? 17 : 40 - progress * 20);
-  }
-  if (bursting) {
-    const progress = feedbackAge / afterglow;
-    paintSpecialLayer(burst, 'burst', feedback.type, source, reduced ? 1 : 0.85 + progress * 0.55,
-      reduced ? 0 : progress * 35, (1 - progress) ** 1.5, reduced ? 22 : 24 + progress * 52);
-  }
-}
-
-function paintSpecialLayer(layer, phase, type, source, scale, angle, opacity, spread) {
-  layer.className = 'special-layer ' + phase + ' ' + type;
-  layer.style.left = source.x + 'px';
-  layer.style.top = source.y + 'px';
-  layer.style.opacity = opacity;
-  layer.style.scale = scale;
-  layer.style.setProperty('--angle', angle + 'deg');
-  layer.style.setProperty('--spread', spread + 'px');
-}
-
-function renderNumber(element, feedback, source, offset) {
-  const age = feedback ? time - feedback.at : Infinity;
-  element.hidden = age >= 650 || feedback.amount === 0;
-  if (element.hidden) return;
-  const { amount } = feedback;
-  element.className = 'hp-float' + (amount > 0 ? ' healing' : '');
-  element.textContent = (amount > 0 ? '+' + amount : '−' + Math.abs(amount)) + ' HP';
-  element.style.left = source.x + 'px';
-  element.style.top = source.y - source.size * 0.27 + offset - (motionPreference.matches ? 0 : age * 0.045) + 'px';
-  element.style.opacity = Math.min(1, (650 - age) / 160);
-}
-
 function renderDuel() {
   battlefield.classList.toggle('forge-flare', state !== 'over' && emberPhaseAt !== null);
-  const bounds = battlefield.getBoundingClientRect();
-  const positions = fighters.map(({ slot, board }) => {
-    const rect = slot.getBoundingClientRect();
-    return {
-      x: rect.left - bounds.left + rect.width / 2,
-      y: rect.top - bounds.top + rect.height / 2,
-      size: rect.width,
-      boardTop: board.getBoundingClientRect().top - bounds.top,
-    };
-  });
-  fighters.forEach((fighter, index) => renderAvatar(fighter, positions[index], positions[1 - index]));
+  renderOpponentReaction(computer);
+  renderCombat(battlefield, fighters, time, state === 'over' ? victor : null);
 }
 
 function act(fighter, action) {
@@ -870,13 +508,13 @@ function tick(delta) {
     const frameStart = time - delta;
     const thawedAt = Math.max(frameStart, Math.min(time, fighter.frozenUntil));
     const slowedTime = Math.max(0, Math.min(time, fighter.paralyzedUntil) - thawedAt);
-    const elapsed = time - thawedAt - slowedTime * 0.5;
+    const elapsed = time - thawedAt - slowedTime * ELEMENTAL_STATUS.lightning.slowdown;
     fighter.clock += elapsed;
     const burnStart = Math.max(thawedAt, fighter.burnFallUntil - BURN_VISUAL_LENGTH + AFTERMATH_DELAY);
     const burnEnd = Math.min(time, fighter.burnFallUntil);
     const burnTime = Math.max(0, burnEnd - burnStart);
     const slowedBurnTime = Math.max(0, Math.min(burnEnd, fighter.paralyzedUntil) - burnStart);
-    fighter.fallClock += elapsed + (burnTime - slowedBurnTime * 0.5) * (BURN_FALL_MULTIPLIER - 1);
+    fighter.fallClock += elapsed + (burnTime - slowedBurnTime * ELEMENTAL_STATUS.lightning.slowdown) * (BURN_FALL_MULTIPLIER - 1);
   }
   for (const fighter of fighters) {
     if (fighter.frozenUntil > time) continue;
@@ -938,10 +576,7 @@ function paintTile(element, type, base, extra = '') {
 function render(fighter) {
   const { piece, cells, grid, id } = fighter;
   const hazard = state !== 'over' ? activeHazard(fighter) : null;
-  const veilRemaining = hazard?.kind === 'veil' ? hazard.until - time : 0;
-  const { duration: veilDuration, revealLength } = HAZARDS.veil;
-  const concealedTime = (veilDuration - revealLength) / 2;
-  const veilRevealed = veilRemaining <= veilDuration - concealedTime && veilRemaining > concealedTime;
+  const veilRevealed = isVeilRevealed(hazard, time);
   const incoming = computer.action;
   const incomingWarning = fighter === player && state !== 'over' && incoming && !incoming.landed;
   const warning = incomingWarning ? incoming.sealColumns : null;
@@ -1197,7 +832,7 @@ function handleAction(action) {
   if (state !== 'playing' || !player.piece || player.frozenUntil > time) return;
   if (player.paralyzedUntil > time) {
     if (time < player.inputAt) return;
-    player.inputAt = time + 300;
+    player.inputAt = time + ELEMENTAL_STATUS.lightning.inputDelay;
   }
   act(player, action);
   finishIfNeeded();

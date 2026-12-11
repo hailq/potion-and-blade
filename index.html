@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Potion &amp; Blade</title>
 <link rel="stylesheet" href="style.css">
+<script src="rules.js" defer></script>
+<script src="combat-effects.js" defer></script>
 <script src="game.js" defer></script>
 </head>
 <body>
 <main>
   <header>
     <div class="heading"><span class="crest" aria-hidden="true"><span class="tile potion"></span><span class="tile sword"></span></span><div><h1>Potion &amp; Blade</h1><p id="level-label">The Last Ember · Chapter 1 of 6</p><p id="arena-name">Bolt Workshop</p></div></div>
-    <div class="actions"><button id="sound" aria-pressed="false">Sound</button><button id="pause" disabled>Pause</button><button id="start" class="primary">Start duel</button></div>
+    <div class="actions"><a class="mode-link" href="online.html">Online duel</a><button id="sound" aria-pressed="false">Sound</button><button id="pause" disabled>Pause</button><button id="start" class="primary">Start duel</button></div>
   </header>
   <fieldset id="character-picker" class="character-picker">
     <legend>Choose your fighter</legend>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Duel · Potion &amp; Blade</title>
+<link rel="stylesheet" href="style.css">
+<script src="rules.js" defer></script>
+<script src="combat-effects.js" defer></script>
+<script src="online-client.js" defer></script>
+</head>
+<body>
+<main class="online">
+  <header>
+    <div class="heading"><span class="crest" aria-hidden="true"><span class="tile potion"></span><span class="tile sword"></span></span><div><h1>Potion &amp; Blade</h1><p>Online Duel</p><p id="arena-name" hidden></p></div></div>
+    <div class="actions"><a class="mode-link" href="index.html">Campaign</a><button id="leave-room" type="button" hidden>Leave room</button></div>
+  </header>
+
+  <section class="online-card" id="room-entry" aria-labelledby="entry-title">
+    <h2 id="entry-title">Play with a friend</h2>
+    <div class="room-identity">
+      <label for="room-username">Username</label>
+      <input id="room-username" maxlength="48" autocomplete="nickname" placeholder="Your display name" required>
+    </div>
+    <form id="create-room-form">
+      <button id="create-room" class="primary" type="submit">Create private room</button>
+    </form>
+    <form id="join-room">
+      <label for="room-code">Room code</label>
+      <input id="room-code" maxlength="12" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <button type="submit">Join room</button>
+    </form>
+  </section>
+
+  <section class="online-card" id="room-lobby" aria-labelledby="lobby-title" hidden>
+    <h2 id="lobby-title">Choose your fighter</h2>
+    <div class="invite-row">
+      <label for="invite-link">Private invite link</label>
+      <input id="invite-link" readonly>
+      <button id="copy-invite" type="button">Copy invite</button>
+      <p id="copy-status" role="status"></p>
+    </div>
+    <fieldset id="online-picker" class="character-picker">
+      <legend>Fighter</legend>
+      <div class="fighter-options">
+        <label><input type="radio" name="character" value="storm-knight" checked><img src="assets/knight.png" alt=""><span>Storm Knight<small>Lightning</small></span></label>
+        <label><input type="radio" name="character" value="ember-drake"><img src="assets/dragon.png" alt=""><span>Ember Drake<small>Fire</small></span></label>
+        <label><input type="radio" name="character" value="frost-witch"><img src="assets/witch.png" alt=""><span>Frost Witch<small>Snow</small></span></label>
+        <label><input type="radio" name="character" value="bolt-bot"><img src="assets/robot.png" alt=""><span>Bolt Bot<small>Lightning</small></span></label>
+        <label><input type="radio" name="character" value="hex-witch"><img src="assets/witch.png" alt=""><span>Hex Witch<small>Snow</small></span></label>
+        <label><input type="radio" name="character" value="iron-warden"><img src="assets/warden.png" alt=""><span>Iron Warden<small>Lightning</small></span></label>
+        <label><input type="radio" name="character" value="rime-golem"><img src="assets/golem.png" alt=""><span>Rime Golem<small>Snow</small></span></label>
+        <label><input type="radio" name="character" value="veil-moth"><img src="assets/moth.png" alt=""><span>Veil Moth<small>Fire</small></span></label>
+      </div>
+    </fieldset>
+    <div class="arena-selection">
+      <div>
+        <label for="arena-picker">Match background</label>
+        <select id="arena-picker" aria-describedby="arena-picker-status"></select>
+        <p id="arena-picker-status"></p>
+      </div>
+      <div class="arena-sample" id="arena-sample" aria-hidden="true">
+        <div class="arena-scenery">
+          <span class="scenery-backdrop"></span><span class="scenery-feature"></span><span class="scenery-floor"></span>
+        </div>
+      </div>
+    </div>
+    <p id="seat-status"></p>
+    <button class="primary" id="ready" type="button">Ready</button>
+  </section>
+
+  <section class="room-score" id="room-score" aria-label="Room scoreboard" hidden>
+    <div class="score-seat score-seat-local">
+      <strong id="local-score-name">You</strong>
+      <img class="score-avatar" id="local-score-avatar" width="44" height="44" alt="" hidden>
+    </div>
+    <strong class="score-total" id="score-total"><span id="local-score">0</span><span class="score-separator">–</span><span id="remote-score">0</span></strong>
+    <div class="score-seat score-seat-remote">
+      <strong id="remote-score-name">Opponent</strong>
+      <img class="score-avatar" id="remote-score-avatar" width="44" height="44" alt="" hidden>
+    </div>
+  </section>
+
+  <section class="duel-results" id="duel-results" aria-labelledby="result-title" hidden>
+    <div class="result-light" aria-hidden="true"></div>
+    <div class="result-hero">
+      <img id="result-hero-sprite" alt="">
+      <h2 id="result-title" tabindex="-1"></h2>
+    </div>
+    <p class="result-reason" id="result-reason" hidden></p>
+    <div class="result-fighters">
+      <div class="result-fighter" id="local-result"><img alt=""><div><strong></strong><span></span></div></div>
+      <div class="result-fighter" id="remote-result"><img alt=""><div><strong></strong><span></span></div></div>
+    </div>
+  </section>
+
+  <div class="arena" id="online-arena" hidden>
+    <section class="fighter player" id="local-panel" aria-labelledby="local-name">
+      <div class="arena-scenery" aria-hidden="true">
+        <span class="scenery-backdrop"></span><span class="scenery-feature"></span><span class="scenery-floor"></span>
+      </div>
+      <div class="fighter-title"><h2 id="local-name">You</h2><span id="local-hp">250 HP</span></div>
+      <div class="health-track" id="local-health-track"><meter id="local-meter" aria-label="Your health" min="0" max="250" value="250"></meter></div>
+      <div class="playfield">
+        <div id="local-board" class="board" aria-hidden="true"></div>
+        <aside><h3>Next</h3><div id="local-next" class="next" role="img"></div></aside>
+      </div>
+      <div class="conditions" id="local-conditions"></div>
+      <div class="action-row">
+        <p id="local-action" class="status" aria-live="polite"></p>
+        <div id="local-avatar" class="avatar-slot" aria-hidden="true">
+          <div class="avatar"><span class="avatar-facing"><img id="local-sprite" alt=""></span></div>
+        </div>
+      </div>
+    </section>
+    <section class="fighter computer" id="remote-panel" aria-labelledby="remote-name">
+      <div class="arena-scenery" aria-hidden="true">
+        <span class="scenery-backdrop"></span><span class="scenery-feature"></span><span class="scenery-floor"></span>
+      </div>
+      <div class="fighter-title"><h2 id="remote-name">Opponent</h2><span id="remote-hp">250 HP</span></div>
+      <div class="health-track" id="remote-health-track"><meter id="remote-meter" aria-label="Opponent health" min="0" max="250" value="250"></meter></div>
+      <div class="playfield">
+        <aside><h3>Next</h3><div id="remote-next" class="next" role="img"></div></aside>
+        <div id="remote-board" class="board" aria-hidden="true"></div>
+      </div>
+      <div class="conditions" id="remote-conditions"></div>
+      <div class="action-row">
+        <p id="remote-action" class="status"></p>
+        <div id="remote-avatar" class="avatar-slot" aria-hidden="true">
+          <div class="avatar"><span class="avatar-facing"><img id="remote-sprite" alt=""></span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <p id="online-status" class="message" role="status"></p>
+  <div class="controls" id="online-controls" aria-label="Piece controls" hidden>
+    <button data-move="left"><kbd>←</kbd> Left</button>
+    <button data-move="right"><kbd>→</kbd> Right</button>
+    <button data-move="cycle"><kbd>↑</kbd> Cycle</button>
+    <button data-move="down"><kbd>↓</kbd> Lower</button>
+    <button data-move="drop"><kbd>Space</kbd> Drop</button>
+  </div>
+  <footer id="online-guide" hidden>
+    <ul class="legend">
+      <li><span class="tile potion" aria-hidden="true"></span> Potion +10 HP</li>
+      <li><span class="tile sword" aria-hidden="true"></span> Sword −15 HP</li>
+      <li><span id="online-element-tile" class="tile lightning" aria-hidden="true"></span> <span id="online-element-label">Lightning −10 HP</span></li>
+      <li><span class="tile arrow" aria-hidden="true"></span> Arrow −5 HP</li>
+    </ul>
+    <p>Match 3 or more in a line. Match size starts at 1× for 3 blocks, 1.5× for 4, and 1.3× for 5. Every block beyond 5 adds 0.15×. Each clear after the first adds 0.1× to the cascade multiplier.</p>
+  </footer>
+</main>
+</body>
+</html>
