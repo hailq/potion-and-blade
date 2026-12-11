@@ -3,71 +3,72 @@
 const WIDTH = 8;
 const HEIGHT = 14;
 const FALL = 620;
-const STARTING_HP = 250;
+const MAX_HP = 250;
+const EMBER_PHASE_HP = 125;
 const SPECIAL_COMBO = 3;
 const FROST_LINE = HEIGHT - 5;
 const HAZARDS = {
-  seal: { label: 'Columns sealed', duration: 6500 },
-  frost: { label: 'Bottom rows frozen', duration: 7200 },
-  veil: { label: 'Tiles concealed', duration: 7500 },
+  seal: { label: 'Columns sealed', duration: 10300 },
+  frost: { label: 'Bottom rows frozen', duration: 9500 },
+  veil: { label: 'Tiles concealed', duration: 9000, revealLength: 4600, patchWidth: 3, patchHeight: 4 },
 };
 const LEVELS = [
-  { name: 'Bolt Bot', arena: 'Bolt Workshop', sprite: 'robot', element: 'lightning', accent: '#f7a6d6', reaction: 1275, move: 315, noise: 30 },
-  { name: 'Hex Witch', arena: 'Moonlit Grove', sprite: 'witch', element: 'snow', accent: '#c6a7ff', reaction: 1010, move: 250, noise: 16 },
-  { name: 'Iron Warden', arena: 'The Iron Gate', sprite: 'warden', element: 'lightning', accent: '#ffad86', reaction: 905, move: 220, noise: 12, hazard: 'seal' },
-  { name: 'Rime Golem', arena: 'Glacier Stair', sprite: 'golem', element: 'snow', accent: '#8aeaff', reaction: 840, move: 210, noise: 10, hazard: 'frost' },
-  { name: 'Veil Moth', arena: 'Lantern Hollow', sprite: 'moth', element: 'fire', accent: '#e9a8ff', reaction: 790, move: 200, noise: 8, hazard: 'veil' },
-  { name: 'Ember Drake', arena: 'Ember Forge', sprite: 'dragon', element: 'fire', accent: '#ffb46d', reaction: 740, move: 190, noise: 7 },
+  { name: 'Bolt Bot', arena: 'Bolt Workshop', sprite: 'robot', element: 'lightning', accent: '#f7a6d6', reaction: 1275, move: 315, noise: 30, comboBias: 24, lookAhead: 0.68, candidateLimit: 12 },
+  { name: 'Hex Witch', arena: 'Moonlit Grove', sprite: 'witch', element: 'snow', accent: '#c6a7ff', reaction: 885, move: 225, noise: 11 },
+  { name: 'Iron Warden', arena: 'The Iron Gate', sprite: 'warden', element: 'lightning', accent: '#ffad86', reaction: 770, move: 190, noise: 7, comboBias: 48, hazard: 'seal' },
+  { name: 'Rime Golem', arena: 'Glacier Stair', sprite: 'golem', element: 'snow', accent: '#8aeaff', reaction: 700, move: 175, noise: 6, comboBias: 50, hazard: 'frost' },
+  { name: 'Veil Moth', arena: 'Lantern Hollow', sprite: 'moth', element: 'fire', accent: '#e9a8ff', reaction: 640, move: 160, noise: 4, comboBias: 52, hazard: 'veil' },
+  { name: 'Ember Drake', arena: 'Ember Forge', sprite: 'dragon', element: 'fire', accent: '#ffb46d', reaction: 555, move: 140, noise: 2, comboBias: 58, candidateLimit: 20 },
 ];
 const CHAPTERS = {
   robot: {
-    title: 'The Qualification Test',
-    intro: 'The valley’s furnace has gone cold. At Bolt Workshop, an eager repair bot guards the key to the forge.',
-    challenge: 'Technician detected. Please demonstrate basic match efficiency.',
-    victory: 'The workshop lights come back on. Bolt Bot hands you the furnace key and points you toward the Moonlit Grove.',
-    farewell: 'Qualification complete. Please bring back the heat.',
+    title: 'The Night the Furnace Went Out',
+    intro: 'Every window in the valley frosts over from the inside. Bolt Bot knocks on your door, puts a furnace key in your hand, and says it shut the forge down. Then its eyes flicker. It sees the key and no longer remembers giving it to you.',
+    challenge: 'Unauthorized key detected. Put it down.',
+    victory: 'The workshop lights come back on. Bolt Bot plays its last recording. You hear stone crack beneath the mountain, then the village cheers as the heat comes back on.',
+    farewell: 'I shut it down. I’d do it again. Take the key to the grove.',
     feat: 'Workshop Ace',
     goal: 'Win after clearing at least five blocks in one match.',
   },
   witch: {
-    title: 'A Path Through Frost',
-    intro: 'Frost covers every trail out of the grove. Hex Witch knows the way and wants to see if you can keep your footing in her spell.',
-    challenge: 'A little frost first. If you can find your rhythm in it, I’ll show you the path.',
-    victory: 'The frost melts from the trail. Hex Witch lifts her lantern and reveals the mountain road leading to Ember Forge.',
-    farewell: 'There you are. I was beginning to think I’d have to thaw you myself.',
+    title: 'The Warmth Beneath the Ice',
+    intro: 'Hex Witch froze the road so nobody could restart the furnace. Under the ice, something is still flowing downhill.',
+    challenge: 'Before I let you through, tell me what you hear beneath your feet.',
+    victory: 'Hex Witch thaws a patch of the trail. Warm water runs beneath it. There’s enough heat left to help the valley if you can find a way to share it.',
+    farewell: 'Follow the water to the Iron Gate.',
     feat: 'Grove Breaker',
     goal: 'Win after making a cascade of at least three clears.',
   },
   warden: {
-    title: 'The Iron Toll',
-    intro: 'Iron Warden guards the mountain road. Its iron seals can close off two columns of your board.',
-    challenge: 'Key accepted. Passage requires a second demonstration.',
-    victory: 'The Warden retracts its iron gates and lets you onto the glacier stair.',
-    farewell: 'Passage granted. Mind the ice.',
+    title: 'The House That Warmed First',
+    intro: 'Iron Warden braces a cracked floodgate with its armor. It seals every open channel as the pressure builds.',
+    challenge: 'Stand clear. One wrong opening floods the valley.',
+    victory: 'Together you open one channel. Warm water reaches the village, and a single kitchen window clears. The rest of the houses stay dark.',
+    farewell: 'One house. We’ll need a way to reach the others.',
     feat: 'Gatebreaker', goal: 'Win after making a cascade of at least three clears.',
   },
   golem: {
-    title: 'The Glacier Stair',
-    intro: 'Rime Golem stands on the highest step. Its special can freeze the bottom five rows of your board.',
-    challenge: 'Can your flame wait out the winter?',
-    victory: 'The ice cracks and Rime Golem lowers a stone hand to help you across.',
-    farewell: 'Go on, before the steps freeze again.',
+    title: 'A Room for Winter',
+    intro: 'The warm channel loosens ice along Glacier Stair. Rime Golem freezes the steps to hold them together, and its own arms start to crack.',
+    challenge: 'If you warm every room in the valley, where do I go?',
+    victory: 'You promise the Golem one cold room with a warm kitchen next door. It lowers a stone hand, and you cross safely.',
+    farewell: 'Save me a little winter. I’ll help you carry the heat.',
     feat: 'Icebreaker', goal: 'Win after making a cascade of at least three clears.',
   },
   moth: {
-    title: 'The Lantern Thief',
-    intro: 'Veil Moth has dimmed the lanterns on the road to the forge. Its special hides the symbols on parts of your board.',
-    challenge: 'Let’s see how well you remember what was in the light.',
-    victory: 'Veil Moth lights the lanterns one by one. Behind the last, Ember Forge comes into view.',
-    farewell: 'Follow the lights. The forge is close.',
+    title: 'The Map of Six Hearths',
+    intro: 'Veil Moth guards an old map in Lantern Hollow. Every time you catch a glimpse, it dims the lanterns again.',
+    challenge: 'Everyone asks for the road to the furnace. Look again. There’s more on this map.',
+    victory: 'The lanterns reveal six small hearths fed by one ember. The valley once shared its heat this way, before it built one great furnace and forgot the old design.',
+    farewell: 'Take the map. You’ll only need one coal.',
     feat: 'Lamplighter', goal: 'Win after making a cascade of at least three clears.',
   },
   dragon: {
-    title: 'The Last Living Flame',
-    intro: 'Ember Drake has kept a single coal alive through the cold. The drake challenges you to prove the valley can tend the flame together.',
-    challenge: 'I’ve carried this ember alone. Show me you can carry it with me.',
-    victory: 'You and Ember Drake relight the forge. Bolt Bot and Hex Witch arrive as the furnace warms the valley again.',
-    farewell: 'It’s warm. I’d forgotten how that felt.',
+    title: 'The Last Ember',
+    intro: 'Ember Drake has kept one coal alive. It sees your furnace key and thinks you’ve come to turn the heat back up. The mountain is already cracking.',
+    challenge: 'I’ve heard the mountain crack once. I’m not letting anyone turn that key again.',
+    victory: 'You set down the furnace key and unfold the map. The Drake lifts the last ember out of the furnace. There’s enough to light all six hearths if you can split it.',
+    farewell: 'One ember. Six hearths. Show me how to share it.',
     feat: 'Ember Keeper',
     goal: 'Fall to 25 HP or below, heal back to at least 50 HP, and win.',
   },
@@ -79,7 +80,7 @@ const OPPONENT_REACTIONS = {
   warden: { hit: 'Hold the line!', special: 'Seal the gate!', low: 'Armor compromised.', win: 'Gate secured.', loss: 'Stand down.', draw: 'Gate stays shut.' },
   golem: { hit: 'Crack!', special: 'Winter takes hold.', low: 'I feel a thaw.', win: 'Still as ice.', loss: 'I yield.', draw: 'Even the ice waits.' },
   moth: { hit: 'My wings!', special: 'Lights out!', low: 'A little light, please.', win: 'A quiet night.', loss: 'I’ll light the way.', draw: 'Come back at dusk.' },
-  dragon: { hit: 'Hrrmph!', special: 'Time to stoke the forge!', low: 'Still smoldering', win: 'The forge is mine!', loss: 'My embers fade…', draw: 'We burn evenly.' },
+  dragon: { phase: 'Hear that? The mountain’s cracking!', hit: 'Hrrmph!', special: 'Time to stoke the forge!', low: 'Still smoldering', win: 'The forge is mine!', loss: 'My embers fade…', draw: 'We burn evenly.' },
 };
 const CHARACTERS = {
   fire: { name: 'Ember Drake', sprite: 'dragon', accent: '#ffb46d' },
@@ -102,9 +103,22 @@ const ACTION_END = 720;
 const SPECIAL_WINDUP = 200;
 const SPECIAL_IMPACT = 700;
 const SPECIAL_END = 1100;
+const BOLT_SPECIAL_IMPACT = 1050;
+const BOLT_SPECIAL_COOLDOWN = 2000;
 const SPECIAL_AFTERGLOW = 1450;
+const ELEMENTAL_IMPACT = 900;
+const ELEMENTAL_END = 1450;
+const ELEMENTAL_AFTERGLOW = 1900;
+const BLIZZARD_VISUAL_LENGTH = 4100;
+const ICE_CRACK_LENGTH = 550;
+const ICE_SHATTER_LENGTH = 700;
+const SKY_STRIKE_VISUAL_LENGTH = 1300;
+const BOARD_BOLTS_VISUAL_LENGTH = 1750;
+const LIGHTNING_FLASH_LENGTH = 240;
+const LIGHTNING_RELEASE_LENGTH = 700;
 const AFTERMATH_DELAY = 500;
-const BURN_VISUAL_LENGTH = 2200;
+const BURN_VISUAL_LENGTH = AFTERMATH_DELAY + 6550;
+const BURN_FALL_MULTIPLIER = 3.5;
 const SPECIAL_NAMES = {
   fire: 'Dragonfall',
   snow: 'Whiteout',
@@ -119,6 +133,13 @@ const get = id => document.getElementById(id);
 const start = get('start');
 const pause = get('pause');
 const message = get('message');
+const ending = get('ending');
+const endingBoard = get('ending-board');
+const endingTop = HEIGHT - 6;
+const endingCells = Array.from({ length: WIDTH * (HEIGHT - endingTop) }, () => document.createElement('div'));
+endingBoard.append(...endingCells);
+let endingGrid;
+let endingPiece;
 const characterPicker = get('character-picker');
 const arenaMessage = get('arena-name');
 const soundButton = get('sound');
@@ -136,6 +157,7 @@ const earnedFeats = loadFeats();
 let featReached = false;
 let reachedLowHealth = false;
 let workshopReactionAt = -Infinity;
+let emberPhaseAt = null;
 
 function loadFeats() {
   try {
@@ -164,14 +186,27 @@ function makeFighter(id) {
   const cells = Array.from({ length: WIDTH * HEIGHT }, () => document.createElement('div'));
   const preview = get(id + '-next');
   const next = Array.from({ length: 3 }, () => document.createElement('div'));
-  board.append(...cells);
+  const blizzard = document.createElement('div');
+  blizzard.className = 'special-blizzard';
+  blizzard.hidden = true;
+  const electricField = document.createElement('div');
+  electricField.className = 'electric-field';
+  electricField.hidden = true;
+  const boardBolts = document.createElement('div');
+  boardBolts.className = 'board-bolts';
+  electricField.append(boardBolts);
+  board.append(...cells, blizzard, electricField);
   preview.append(...next);
   const slot = get(id + '-avatar');
   const sprite = slot.querySelector('.avatar');
   const aftermath = document.createElement('div');
   aftermath.className = 'elemental-aftermath';
   aftermath.setAttribute('aria-hidden', 'true');
-  slot.append(aftermath);
+  const iceShards = makeSpecialLayer();
+  iceShards.className = 'ice-shards';
+  const releaseSparks = makeSpecialLayer();
+  releaseSparks.className = 'release-sparks';
+  slot.append(aftermath, iceShards, releaseSparks);
   const prop = document.createElement('div');
   const flash = document.createElement('div');
   const damageNumber = document.createElement('div');
@@ -179,8 +214,12 @@ function makeFighter(id) {
   for (const effect of [prop, flash, damageNumber, healNumber]) effect.setAttribute('aria-hidden', 'true');
   const charge = makeSpecialLayer();
   const burst = makeSpecialLayer();
-  battlefield.append(charge, prop, burst, flash, damageNumber, healNumber);
-  return { id, board, cells, preview, next, slot, sprite, aftermath, prop, flash, charge, burst, damageNumber, healNumber, status: '' };
+  const skyStrike = document.createElement('div');
+  skyStrike.className = 'sky-strike';
+  skyStrike.hidden = true;
+  skyStrike.setAttribute('aria-hidden', 'true');
+  battlefield.append(charge, prop, burst, flash, skyStrike, damageNumber, healNumber);
+  return { id, board, cells, preview, next, slot, sprite, aftermath, iceShards, releaseSparks, prop, flash, blizzard, skyStrike, electricField, boardBolts, charge, burst, damageNumber, healNumber, status: '' };
 }
 
 function makeSpecialLayer() {
@@ -209,9 +248,9 @@ function pieceAt(index, fighter) {
 
 function reset(fighter) {
   Object.assign(fighter, {
-    grid: Array(WIDTH * HEIGHT).fill(null), hp: STARTING_HP, peakHp: STARTING_HP, index: 0, piece: null,
-    groups: [], combo: 0, status: '', clock: 0, frozenUntil: 0, paralyzedUntil: 0, burnAt: -Infinity, frostAt: -Infinity, stunAt: -Infinity, inputAt: 0, toppedOut: false, lastMatch: null,
-    hazard: null, thawPending: false, actions: [], action: null, feedback: null, damage: null, healing: null,
+    grid: Array(WIDTH * HEIGHT).fill(null), hp: MAX_HP, index: 0, piece: null,
+    groups: [], combo: 0, status: '', clock: 0, fallClock: 0, burnFallUntil: 0, frozenUntil: 0, paralyzedUntil: 0, burnAt: -Infinity, frostAt: -Infinity, stunAt: -Infinity, inputAt: 0, toppedOut: false, lastMatch: null,
+    hazard: null, thawPending: false, specialReadyAt: 0, boardWaitingForAction: false, actions: [], action: null, feedback: null, damage: null, healing: null,
   });
 }
 
@@ -272,23 +311,24 @@ function cycle(blocks) {
 }
 
 function matchEffect({ type, cells }, combo) {
-  const sizeMultiplier = 1 + (cells.size - 3) * 0.5;
-  const comboMultiplier = 1 + (combo - 1) * 0.5;
+  const sizePercent = cells.size === 3 ? 100 : cells.size === 4 ? 150 : 130 + (cells.size - 5) * 15;
+  const comboPercent = 100 + (combo - 1) * 10;
   const { healing, damage } = TYPES[type];
   return {
     type, size: cells.size, combo,
-    healing: Math.round(healing * sizeMultiplier * comboMultiplier),
-    damage: Math.round(damage * sizeMultiplier * comboMultiplier),
+    healing: Math.round(healing * sizePercent * comboPercent / 10000),
+    damage: Math.round(damage * sizePercent * comboPercent / 10000),
   };
 }
 
 function specialEffect(type, combo) {
   const status = type === 'snow' ? 'frozen' : type === 'lightning' ? 'paralyzed' : null;
+  const baseDuration = type === 'snow' ? 5300 : type === 'lightning' ? 8850 : 0;
   return {
     type, combo, special: true, name: SPECIAL_NAMES[type], status,
     healing: type === 'potion' ? 12 * combo : 0,
-    damage: type === 'potion' ? 0 : (type === 'fire' ? 12 : 5) * combo,
-    duration: type === 'snow' ? 500 * combo : type === 'lightning' ? 750 * combo : 0,
+    damage: type === 'potion' ? 0 : type === 'fire' ? Math.round(25 * combo / SPECIAL_COMBO) : 5 * combo,
+    duration: Math.round(baseDuration * combo / SPECIAL_COMBO),
   };
 }
 
@@ -305,11 +345,14 @@ function simulatePlacement(grid, blocks, x, y) {
     for (const group of groups) {
       const effect = matchEffect(group, combo);
       score += 4 + effect.damage * 0.55 + effect.healing * 0.35;
+      if (emberPhaseAt !== null && group.type === 'fire') {
+        score += Math.max(0, group.cells.size - 3) * 15;
+      }
     }
     clearGroups(trial, groups);
     groups = findGroups(trial);
   }
-  score += Math.max(0, combo - 1) * 24;
+  score += Math.max(0, combo - 1) * (currentLevel().comboBias ?? 45);
   if (combo >= SPECIAL_COMBO) {
     const bonus = specialEffect(lastMatch, combo);
     score += 14 + bonus.damage * 0.55 + bonus.healing * 0.35 + bonus.duration / 500;
@@ -343,6 +386,7 @@ function candidateMoves(grid, x, y, blocks) {
 
 function chooseMove(fighter) {
   const { grid, piece } = fighter;
+  const { lookAhead = 0.95, candidateLimit = 16, noise } = currentLevel();
   const upcoming = pieceAt(fighter.index, fighter);
   const candidates = candidateMoves(grid, piece.x, piece.y, piece.blocks).sort((a, b) => b.score - a.score);
   const seenBoards = new Set();
@@ -354,31 +398,43 @@ function chooseMove(fighter) {
     const followUp = canPlace(move.trial, spawnColumn, 0)
       ? Math.max(...candidateMoves(move.trial, spawnColumn, 0, upcoming).map(candidate => candidate.score))
       : -100;
-    const score = move.score + followUp * 0.68 + Math.random() * currentLevel().noise * 0.65;
+    const score = move.score + followUp * lookAhead + Math.random() * noise * 0.65;
     if (!best || score > best.score) best = { x: move.x, rotations: move.rotations, score };
-    if (seenBoards.size === 12) break;
+    if (seenBoards.size === candidateLimit) break;
   }
   return best;
 }
 
-function applyHazard(fighter, kind) {
+function chooseSealColumns(fighter) {
+  const columns = Array.from({ length: WIDTH }, (_, x) => x)
+    .filter(x => x !== spawnColumn && x !== fighter.piece?.x);
+  const first = columns.splice(Math.floor(Math.random() * columns.length), 1)[0];
+  const second = columns[Math.floor(Math.random() * columns.length)];
+  return new Set([first, second]);
+}
+
+function applyHazard(fighter, kind, sealColumns) {
   const hazard = { kind, until: time + HAZARDS[kind].duration, cells: new Set() };
   if (kind === 'seal') {
-    const columns = Array.from({ length: WIDTH }, (_, x) => x).filter(x => x !== spawnColumn && x !== fighter.piece?.x);
-    for (let i = 0; i < 2; i++) {
-      hazard.cells.add(columns.splice(Math.floor(Math.random() * columns.length), 1)[0]);
-    }
+    hazard.cells = sealColumns ?? chooseSealColumns(fighter);
   } else if (kind === 'veil') {
-    for (const startX of [0, WIDTH / 2]) {
-      const x = startX + Math.floor(Math.random() * (WIDTH / 2 - 1));
-      const y = HEIGHT - Math.floor(Math.random() * 5) - 3;
-      for (let row = y; row < y + 3; row++) {
-        hazard.cells.add(row * WIDTH + x);
-        hazard.cells.add(row * WIDTH + x + 1);
+    const { patchWidth, patchHeight } = HAZARDS.veil;
+    const halfWidth = WIDTH / 2;
+    for (const startX of [0, halfWidth]) {
+      const x = startX + Math.floor(Math.random() * (halfWidth - patchWidth + 1));
+      const y = HEIGHT - patchHeight - Math.floor(Math.random() * 5);
+      for (let row = y; row < y + patchHeight; row++) {
+        for (let column = x; column < x + patchWidth; column++) {
+          hazard.cells.add(row * WIDTH + column);
+        }
       }
     }
   }
-  if (kind === 'frost') fighter.thawPending = true;
+  if (kind === 'frost') {
+    fighter.thawPending = true;
+    const piece = fighter.piece;
+    hazard.fallingPiece = piece && piece.y + piece.blocks.length > FROST_LINE ? piece : null;
+  }
   fighter.hazard = hazard;
 }
 
@@ -391,8 +447,11 @@ function matchLimit(fighter) {
 }
 
 function canDescend(fighter, x, y) {
-  return canPlace(fighter.grid, x, y + 1) &&
-    (matchLimit(fighter) === HEIGHT || y + 3 < FROST_LINE || y + 2 >= FROST_LINE);
+  if (!canPlace(fighter.grid, x, y + 1)) return false;
+  const hazard = activeHazard(fighter);
+  return hazard?.kind !== 'frost' ||
+    hazard.fallingPiece === fighter.piece ||
+    y + fighter.piece.blocks.length < FROST_LINE;
 }
 
 function fighterLandingRow(fighter, x, y) {
@@ -408,9 +467,25 @@ function spawn(fighter) {
     return;
   }
   fighter.piece = { x, y: 0, blocks: pieceAt(fighter.index++, fighter) };
-  fighter.fallAt = fighter.clock + FALL;
-  fighter.moveAt = fighter.clock + currentLevel().reaction;
+  fighter.fallAt = fighter.fallClock + FALL;
+  fighter.moveAt = fighter.clock + opponentDelay(currentLevel().reaction);
   fighter.plan = fighter === computer ? chooseMove(fighter) : null;
+}
+
+function isBurning(fighter) {
+  return time < fighter.burnFallUntil &&
+    time >= fighter.burnFallUntil - BURN_VISUAL_LENGTH + AFTERMATH_DELAY;
+}
+
+function canQueueSpecial(fighter) {
+  if (time < fighter.specialReadyAt) return false;
+  return fighter !== computer || currentLevel().sprite !== 'robot' ||
+    (!fighter.action?.boltCharge && !fighter.actions.some(action => action.special));
+}
+
+function queueAvatarActions(fighter, moves) {
+  fighter.actions.push(...moves);
+  if (!fighter.action) startAvatarAction(fighter);
 }
 
 function scan(fighter) {
@@ -422,11 +497,12 @@ function scan(fighter) {
   fighter.groups = findGroups(fighter.grid, limit);
   if (fighter.groups.length) {
     fighter.clearAt = fighter.clock + CLEAR;
-  } else if (fighter.combo >= SPECIAL_COMBO && fighter.lastMatch) {
-    fighter.actions = [specialEffect(fighter.lastMatch, fighter.combo)];
-    fighter.status = 'Combo ' + fighter.combo + ' · ' + fighter.lastMatch + ' special!';
+  } else if (fighter.combo >= SPECIAL_COMBO && fighter.lastMatch && canQueueSpecial(fighter)) {
+    const special = specialEffect(fighter.lastMatch, fighter.combo);
     fighter.lastMatch = null;
-    startAvatarAction(fighter);
+    queueAvatarActions(fighter, [special]);
+    if (isBurning(fighter)) spawn(fighter);
+    else fighter.boardWaitingForAction = true;
   } else {
     spawn(fighter);
   }
@@ -456,19 +532,45 @@ function resolve(fighter) {
       featReached = true;
     }
   }
-  fighter.actions = groups.map(group => matchEffect(group, fighter.combo));
+  const moves = groups.map(group => matchEffect(group, fighter.combo));
   fighter.lastMatch = groups.at(-1).type;
   playTone(fighter.combo);
   clearGroups(fighter.grid, groups, matchLimit(fighter));
   fighter.groups = [];
-  startAvatarAction(fighter);
+  queueAvatarActions(fighter, moves);
+  if (isBurning(fighter)) scan(fighter);
+  else fighter.boardWaitingForAction = true;
+}
+
+function isElementalSpecial(action) {
+  return action?.special && ['fire', 'snow', 'lightning'].includes(action.type);
+}
+
+function specialAfterglow(effect) {
+  return isElementalSpecial(effect) ? ELEMENTAL_AFTERGLOW : SPECIAL_AFTERGLOW;
+}
+
+function actionTiming(move, boltCharge = false) {
+  if (!move.special) return { impactAt: ACTION_IMPACT, endsAt: ACTION_END };
+  if (boltCharge) {
+    return { impactAt: BOLT_SPECIAL_IMPACT, endsAt: BOLT_SPECIAL_IMPACT + ELEMENTAL_END - ELEMENTAL_IMPACT };
+  }
+  if (isElementalSpecial(move)) return { impactAt: ELEMENTAL_IMPACT, endsAt: ELEMENTAL_END };
+  return { impactAt: SPECIAL_IMPACT, endsAt: SPECIAL_END };
 }
 
 function startAvatarAction(fighter) {
-  fighter.action = { ...fighter.actions.shift(), startedAt: fighter.clock, landed: false };
-  const { size, combo, special, name } = fighter.action;
+  const move = fighter.actions.shift();
+  const { size, combo, special, name } = move;
+  const boltCharge = Boolean(special && fighter === computer && currentLevel().sprite === 'robot');
+  fighter.action = {
+    ...move, ...actionTiming(move, boltCharge), startedAt: fighter.clock, landed: false, boltCharge,
+  };
+  if (special && fighter === computer && currentLevel().hazard === 'seal') {
+    fighter.action.sealColumns = chooseSealColumns(player);
+  }
   const details = special ? name : size + '-block match';
-  fighter.status = [details, combo > 1 && 'Combo ' + combo, combo >= SPECIAL_COMBO && !special && 'Special ready'].filter(Boolean).join(' · ');
+  fighter.status = [details, combo > 1 && 'Combo ' + combo, combo >= SPECIAL_COMBO && !special && time >= fighter.specialReadyAt && 'Special ready'].filter(Boolean).join(' · ');
   if (special) playTone(combo, true);
 }
 
@@ -476,18 +578,20 @@ function advanceAvatarAction(fighter) {
   const action = fighter.action;
   if (!action) return null;
   const elapsed = fighter.clock - action.startedAt;
-  const impactAt = action.special ? SPECIAL_IMPACT : ACTION_IMPACT;
-  const endsAt = action.special ? SPECIAL_END : ACTION_END;
-  if (!action.landed && elapsed >= impactAt) {
+  if (!action.landed && elapsed >= action.impactAt) {
     action.landed = true;
+    if (action.boltCharge) fighter.specialReadyAt = time + BOLT_SPECIAL_COOLDOWN;
     return action;
   }
-  if (elapsed >= endsAt) {
+  if (elapsed >= action.endsAt) {
     if (fighter.actions.length) {
       startAvatarAction(fighter);
     } else {
       fighter.action = null;
-      scan(fighter);
+      if (fighter.boardWaitingForAction) {
+        fighter.boardWaitingForAction = false;
+        scan(fighter);
+      }
     }
   }
   return null;
@@ -509,8 +613,8 @@ function renderAvatar(fighter, source, target) {
   const type = action?.type;
   const direction = Math.sign(target.x - source.x);
   const windup = action?.special ? SPECIAL_WINDUP : ACTION_WINDUP;
-  const impactAt = action?.special ? SPECIAL_IMPACT : ACTION_IMPACT;
-  const endsAt = action?.special ? SPECIAL_END : ACTION_END;
+  const impactAt = action?.impactAt ?? ACTION_IMPACT;
+  const endsAt = action?.endsAt ?? ACTION_END;
   const approach = Math.min(1, Math.max(0, (elapsed - windup) / (impactAt - windup)));
   const retreat = Math.min(1, Math.max(0, (elapsed - impactAt) / (endsAt - impactAt)));
   const swordReach = (target.x - source.x) - direction * target.size * 0.55;
@@ -524,7 +628,7 @@ function renderAvatar(fighter, source, target) {
   sprite.classList.toggle('low-health', fighter.hp > 0 && fighter.hp <= 25);
   sprite.classList.toggle('victory', state === 'over' && fighter === victor);
 
-  if (fighter.id === 'computer') renderOpponentReaction(fighter, elapsed);
+  if (fighter.id === 'computer') renderOpponentReaction(fighter);
 
   prop.hidden = !type || (elapsed > impactAt + (action.special ? 140 : 70) && type !== 'potion');
   if (!prop.hidden) {
@@ -533,7 +637,8 @@ function renderAvatar(fighter, source, target) {
     const travel = (target.x - source.x) * flight;
     const arc = type === 'arrow' ? -source.size * 0.65 * Math.sin(approach * Math.PI) : 0;
     const x = action.special && !potion && elapsed >= impactAt ? target.x : source.x + (reduced ? 0 : dash + travel) + direction * source.size * 0.3 * (1 - flight);
-    const y = source.y + (reduced ? 0 : lift + arc) + (potion ? source.size * (0.22 - 0.42 * approach) : 0);
+    const fireArc = action.special && type === 'fire' ? -source.size * 0.75 * Math.sin(Math.PI * approach) : 0;
+    const y = source.y + (reduced ? 0 : lift + arc + fireArc) + (potion ? source.size * (0.22 - 0.42 * approach) : 0);
     prop.className = 'battle-prop ' + type + (action.special ? ' special' : type === 'arrow' && elapsed < windup ? ' drawing' : '');
     prop.style.setProperty('--facing', direction);
     prop.style.setProperty('--angle', (potion ? direction * -55 * approach : direction * (type === 'sword' ? 25 + 85 * approach : type === 'arrow' ? 41 : 0)) + 'deg');
@@ -544,7 +649,7 @@ function renderAvatar(fighter, source, target) {
   }
 
   const age = feedback ? time - feedback.at : Infinity;
-  const burstDuration = feedback?.special ? 740 : 260;
+  const burstDuration = isElementalSpecial(feedback) ? 1050 : feedback?.special ? 740 : 260;
   flash.hidden = age >= burstDuration;
   if (!flash.hidden) {
     flash.className = 'impact-flash ' + feedback.type + (feedback.special ? ' special' : '');
@@ -555,18 +660,21 @@ function renderAvatar(fighter, source, target) {
   }
   renderSpecial(fighter, source, elapsed, age);
   renderAftermath(fighter);
+  renderElementalSpectacle(fighter, source);
   renderNumber(damageNumber, damage, source, healing && time - healing.at < 650 ? 16 : 0);
   renderNumber(healNumber, healing, source, 0);
 }
 
-function renderOpponentReaction(fighter, elapsed) {
+function renderOpponentReaction(fighter) {
   const bubble = get('opponent-reaction');
   let reaction = '';
   if (state === 'over') {
     reaction = victor === computer ? 'win' : victor === player ? 'loss' : 'draw';
+  } else if (emberPhaseAt !== null && time - emberPhaseAt < 1500) {
+    reaction = 'phase';
   } else if (fighter.damage && time - fighter.damage.at < 420) {
     reaction = 'hit';
-  } else if (fighter.action?.special && elapsed < SPECIAL_IMPACT) {
+  } else if (fighter.action?.special && !fighter.action.landed) {
     reaction = 'special';
   } else if (time - workshopReactionAt < 1350 ||
     (currentLevel().sprite === 'witch' && player.frozenUntil > 0 && time >= player.frozenUntil && time - player.frozenUntil < 1350)) {
@@ -581,31 +689,78 @@ function renderOpponentReaction(fighter, elapsed) {
 }
 
 function aftermathEndsAt(fighter) {
-  return Math.max(fighter.burnAt + BURN_VISUAL_LENGTH, fighter.frozenUntil, fighter.paralyzedUntil);
+  const iceEndsAt = fighter.frostAt === -Infinity ? 0 : fighter.frozenUntil + ICE_SHATTER_LENGTH;
+  const sparksEndAt = fighter.stunAt === -Infinity ? 0 : fighter.paralyzedUntil + LIGHTNING_RELEASE_LENGTH;
+  return Math.max(fighter.burnAt + BURN_VISUAL_LENGTH, iceEndsAt, sparksEndAt);
 }
 
 function renderAftermath(fighter) {
-  const { aftermath, burnAt, frostAt, stunAt, frozenUntil, paralyzedUntil } = fighter;
+  const { aftermath, iceShards, releaseSparks, burnAt, frostAt, stunAt, frozenUntil, paralyzedUntil } = fighter;
+  const iced = time >= frostAt + AFTERMATH_DELAY && time < frozenUntil;
+  const thawAge = time - frozenUntil;
+
   aftermath.classList.toggle('burning', time >= burnAt + AFTERMATH_DELAY && time < burnAt + BURN_VISUAL_LENGTH);
-  aftermath.classList.toggle('iced', time >= frostAt + AFTERMATH_DELAY && time < frozenUntil);
+  aftermath.classList.toggle('iced', iced);
+  aftermath.classList.toggle('cracking', iced && thawAge >= -ICE_CRACK_LENGTH);
+  renderRelease(iceShards, frostAt, thawAge, ICE_SHATTER_LENGTH);
   aftermath.classList.toggle('sparking', time >= stunAt + AFTERMATH_DELAY && time < paralyzedUntil);
+  renderRelease(releaseSparks, stunAt, time - paralyzedUntil, LIGHTNING_RELEASE_LENGTH);
+}
+
+function renderRelease(layer, impactAt, age, duration) {
+  layer.hidden = impactAt === -Infinity || age < 0 || age >= duration;
+  if (layer.hidden) return;
+  const progress = age / duration;
+  const reduced = motionPreference.matches;
+  layer.style.setProperty('--scatter', (reduced ? 46 : 28 + 78 * progress) + '%');
+  layer.style.setProperty('--twist', (reduced ? 0 : 40 + 120 * progress) + 'deg');
+  layer.style.opacity = 1 - progress;
+}
+
+function renderElementalSpectacle(fighter, source) {
+  const { blizzard, skyStrike, electricField, boardBolts, frostAt, stunAt, paralyzedUntil } = fighter;
+  const snowAge = time - frostAt;
+  blizzard.hidden = snowAge < 0 || snowAge >= BLIZZARD_VISUAL_LENGTH;
+  if (!blizzard.hidden) {
+    blizzard.style.opacity = Math.min(1, (BLIZZARD_VISUAL_LENGTH - snowAge) / 1050);
+  }
+
+  const strikeAge = time - stunAt;
+  electricField.hidden = strikeAge < 0 || time >= paralyzedUntil;
+  if (!electricField.hidden) {
+    const remaining = paralyzedUntil - time;
+    electricField.style.opacity = Math.min(1, remaining / 650);
+    boardBolts.style.opacity = Math.max(0, 1 - strikeAge / BOARD_BOLTS_VISUAL_LENGTH);
+    const flashStrength = motionPreference.matches ? 0.34 : 0.86;
+    electricField.style.setProperty('--strike-flash', flashStrength * Math.max(0, 1 - strikeAge / LIGHTNING_FLASH_LENGTH));
+  }
+
+  skyStrike.hidden = strikeAge < 0 || strikeAge >= SKY_STRIKE_VISUAL_LENGTH;
+  if (!skyStrike.hidden) {
+    const strikeHeight = Math.max(source.y - source.boardTop + source.size * 0.44, source.size * 2);
+    skyStrike.style.left = source.x + 'px';
+    skyStrike.style.top = source.y + source.size * 0.18 - strikeHeight + 'px';
+    skyStrike.style.height = strikeHeight + 'px';
+    skyStrike.style.opacity = (1 - strikeAge / SKY_STRIKE_VISUAL_LENGTH) ** 1.4;
+  }
 }
 
 function renderSpecial(fighter, source, elapsed, feedbackAge) {
   const { action, feedback, charge, burst } = fighter;
   const reduced = motionPreference.matches;
-  const charging = Boolean(action?.special && elapsed < SPECIAL_IMPACT);
-  const bursting = Boolean(feedback?.special && feedbackAge < SPECIAL_AFTERGLOW);
+  const charging = Boolean(action?.special && !action.landed);
+  const afterglow = specialAfterglow(feedback);
+  const bursting = Boolean(feedback?.special && feedbackAge < afterglow);
 
   charge.hidden = !charging;
   burst.hidden = !bursting;
   if (charging) {
-    const progress = elapsed / SPECIAL_IMPACT;
+    const progress = Math.min(1, elapsed / action.impactAt);
     paintSpecialLayer(charge, 'charge', action.type, source, reduced ? 1 : 0.6 + progress * 0.5,
       reduced ? 0 : -progress * 145, reduced ? 0.7 : 0.25 + progress * 0.7, reduced ? 17 : 40 - progress * 20);
   }
   if (bursting) {
-    const progress = feedbackAge / SPECIAL_AFTERGLOW;
+    const progress = feedbackAge / afterglow;
     paintSpecialLayer(burst, 'burst', feedback.type, source, reduced ? 1 : 0.85 + progress * 0.55,
       reduced ? 0 : progress * 35, (1 - progress) ** 1.5, reduced ? 22 : 24 + progress * 52);
   }
@@ -634,11 +789,16 @@ function renderNumber(element, feedback, source, offset) {
 }
 
 function renderDuel() {
-  battlefield.classList.toggle('forge-flare', state === 'playing' && currentLevel().sprite === 'dragon' && computer.hp > 0 && computer.hp <= 25);
+  battlefield.classList.toggle('forge-flare', state !== 'over' && emberPhaseAt !== null);
   const bounds = battlefield.getBoundingClientRect();
-  const positions = fighters.map(({ slot }) => {
+  const positions = fighters.map(({ slot, board }) => {
     const rect = slot.getBoundingClientRect();
-    return { x: rect.left - bounds.left + rect.width / 2, y: rect.top - bounds.top + rect.height / 2, size: rect.width };
+    return {
+      x: rect.left - bounds.left + rect.width / 2,
+      y: rect.top - bounds.top + rect.height / 2,
+      size: rect.width,
+      boardTop: board.getBoundingClientRect().top - bounds.top,
+    };
   });
   fighters.forEach((fighter, index) => renderAvatar(fighter, positions[index], positions[1 - index]));
 }
@@ -655,7 +815,7 @@ function act(fighter, action) {
   if (action === 'down') {
     if (canDescend(fighter, x, y)) {
       piece.y++;
-      fighter.fallAt = fighter.clock + FALL;
+      fighter.fallAt = fighter.fallClock + FALL;
     } else if (!sealed) {
       lock(fighter);
     }
@@ -664,6 +824,10 @@ function act(fighter, action) {
     piece.y = fighterLandingRow(fighter, x, y);
     lock(fighter);
   }
+}
+
+function opponentDelay(delay) {
+  return emberPhaseAt === null ? delay : Math.round(delay * 0.8);
 }
 
 function computerMove() {
@@ -679,7 +843,7 @@ function computerMove() {
     act(computer, 'drop');
     return; // The next spawn sets its own reaction delay.
   }
-  computer.moveAt = computer.clock + currentLevel().move;
+  computer.moveAt = computer.clock + opponentDelay(currentLevel().move);
 }
 
 function finishIfNeeded() {
@@ -691,8 +855,8 @@ function finishIfNeeded() {
   const lastLevel = levelIndex === LEVELS.length - 1;
   if (roundWon) {
     awardFeat();
-    message.textContent = lastLevel ? 'Campaign complete!' : currentLevel().name + ' defeated!';
-    start.textContent = lastLevel ? 'Replay campaign' : 'Next level';
+    message.textContent = lastLevel ? 'The last ember is yours.' : currentLevel().name + ' defeated!';
+    start.textContent = lastLevel ? 'Light the hearths' : 'Next chapter';
   } else {
     message.textContent = fighters.every(lost) ? 'Draw!' : currentLevel().name + ' wins!';
     start.textContent = 'Retry level';
@@ -706,41 +870,61 @@ function tick(delta) {
     const frameStart = time - delta;
     const thawedAt = Math.max(frameStart, Math.min(time, fighter.frozenUntil));
     const slowedTime = Math.max(0, Math.min(time, fighter.paralyzedUntil) - thawedAt);
-    fighter.clock += time - thawedAt - slowedTime * 0.5;
+    const elapsed = time - thawedAt - slowedTime * 0.5;
+    fighter.clock += elapsed;
+    const burnStart = Math.max(thawedAt, fighter.burnFallUntil - BURN_VISUAL_LENGTH + AFTERMATH_DELAY);
+    const burnEnd = Math.min(time, fighter.burnFallUntil);
+    const burnTime = Math.max(0, burnEnd - burnStart);
+    const slowedBurnTime = Math.max(0, Math.min(burnEnd, fighter.paralyzedUntil) - burnStart);
+    fighter.fallClock += elapsed + (burnTime - slowedBurnTime * 0.5) * (BURN_FALL_MULTIPLIER - 1);
   }
   for (const fighter of fighters) {
-    if (fighter.frozenUntil <= time && fighter.groups.length && fighter.clock >= fighter.clearAt) resolve(fighter);
+    if (fighter.frozenUntil > time) continue;
+    if (fighter.boardWaitingForAction && isBurning(fighter)) {
+      fighter.boardWaitingForAction = false;
+      scan(fighter);
+    }
+    if (fighter.groups.length && fighter.clock >= fighter.clearAt) resolve(fighter);
   }
   const impacts = fighters.map(fighter => fighter.frozenUntil <= time ? advanceAvatarAction(fighter) : null);
   const hazard = currentLevel().hazard;
   if (hazard && impacts[1]?.special) {
-    applyHazard(player, hazard);
+    applyHazard(player, hazard, impacts[1].sealColumns);
     if (hazard === 'frost' && player.groups.length) scan(player);
   }
   for (const [index, impact] of impacts.entries()) {
     if (!impact?.healing) continue;
     const fighter = fighters[index];
-    fighter.hp += impact.healing;
+    const healing = Math.min(impact.healing, MAX_HP - fighter.hp);
+    fighter.hp += healing;
     if (fighter === player && currentLevel().sprite === 'dragon' && reachedLowHealth && fighter.hp >= 50) {
       featReached = true;
     }
-    fighter.peakHp = Math.max(fighter.peakHp, fighter.hp);
-    showImpact(fighter, impact, impact.healing);
+    if (healing > 0) showImpact(fighter, impact, healing);
   }
   for (const [index, impact] of impacts.entries()) {
     if (!impact?.damage) continue;
     const fighter = opponent(fighters[index]);
     const damage = Math.min(fighter.hp, impact.damage);
     fighter.hp -= damage;
+    if (fighter === computer && currentLevel().sprite === 'dragon' && emberPhaseAt === null &&
+        fighter.hp > 0 && fighter.hp <= EMBER_PHASE_HP) {
+      emberPhaseAt = time;
+      if (computer.piece) {
+        computer.plan = chooseMove(computer);
+        computer.moveAt = Math.min(computer.moveAt, computer.clock + opponentDelay(currentLevel().move));
+      }
+    }
     if (fighter === player && fighter.hp > 0 && fighter.hp <= 25) reachedLowHealth = true;
     showImpact(fighter, impact, -damage);
+    if (impact.special && impact.type === 'fire') fighter.burnFallUntil = time + BURN_VISUAL_LENGTH;
     if (impact.status === 'frozen') fighter.frozenUntil = Math.max(fighter.frozenUntil, time + impact.duration);
     if (impact.status === 'paralyzed') fighter.paralyzedUntil = Math.max(fighter.paralyzedUntil, time + impact.duration);
   }
   finishIfNeeded();
   if (state !== 'playing') return;
   for (const fighter of fighters) {
-    if (fighter.piece && fighter.frozenUntil <= time && fighter.clock >= fighter.fallAt) act(fighter, 'down');
+    if (fighter.piece && fighter.frozenUntil <= time && fighter.fallClock >= fighter.fallAt) act(fighter, 'down');
   }
   if (computer.piece && computer.frozenUntil <= time && computer.clock >= computer.moveAt) computerMove();
   finishIfNeeded();
@@ -754,6 +938,14 @@ function paintTile(element, type, base, extra = '') {
 function render(fighter) {
   const { piece, cells, grid, id } = fighter;
   const hazard = state !== 'over' ? activeHazard(fighter) : null;
+  const veilRemaining = hazard?.kind === 'veil' ? hazard.until - time : 0;
+  const { duration: veilDuration, revealLength } = HAZARDS.veil;
+  const concealedTime = (veilDuration - revealLength) / 2;
+  const veilRevealed = veilRemaining <= veilDuration - concealedTime && veilRemaining > concealedTime;
+  const incoming = computer.action;
+  const incomingWarning = fighter === player && state !== 'over' && incoming && !incoming.landed;
+  const warning = incomingWarning ? incoming.sealColumns : null;
+  const boltWarning = Boolean(incomingWarning && incoming.boltCharge);
   const active = new Map();
   const ghost = new Set();
   const clearing = new Set(fighter.groups.flatMap(group => [...group.cells]));
@@ -769,14 +961,16 @@ function render(fighter) {
   cells.forEach((cell, index) => {
     const extra = active.has(index) ? ' active' : clearing.has(index) ? ' clearing' : ghost.has(index) ? ' ghost' : '';
     const type = active.get(index) || grid[index];
-    const sealed = hazard?.kind === 'seal' && hazard.cells.has(index % WIDTH);
+    const column = index % WIDTH;
+    const sealed = hazard?.kind === 'seal' && hazard.cells.has(column);
+    const warned = warning?.has(column);
     const frosted = hazard?.kind === 'frost' && index >= FROST_LINE * WIDTH;
-    const veiled = hazard?.kind === 'veil' && hazard.cells.has(index);
+    const veiled = hazard?.kind === 'veil' && !veilRevealed && hazard.cells.has(index);
     if (veiled) {
       const className = 'cell veiled' + (type ? ' concealed' : '') + extra;
       if (cell.className !== className) cell.className = className;
     } else {
-      paintTile(cell, type, 'cell', extra + (sealed ? ' sealed' : frosted ? ' deep-frost' : ''));
+      paintTile(cell, type, 'cell', extra + (sealed ? ' sealed' : frosted ? ' deep-frost' : '') + (warned ? ' seal-warning' : ''));
     }
   });
   const preview = state === 'ready' ? [] : pieceAt(fighter.index, fighter);
@@ -787,39 +981,48 @@ function render(fighter) {
   }
   const frozen = state !== 'over' && fighter.frozenUntil > time;
   const paralyzed = state !== 'over' && fighter.paralyzedUntil > time;
+  const burning = state !== 'over' && isBurning(fighter);
+  fighter.board.classList.toggle('bolt-warning', boltWarning);
   fighter.board.classList.toggle('frozen', frozen);
   fighter.board.classList.toggle('paralyzed', paralyzed);
   fighter.slot.classList.toggle('frozen', frozen);
   fighter.slot.classList.toggle('paralyzed', paralyzed);
   const meter = get(id + '-meter');
-  meter.max = fighter.peakHp;
+  meter.max = MAX_HP;
   meter.value = fighter.hp;
   const hpLabel = fighter.hp + ' HP';
   if (get(id + '-hp').textContent !== hpLabel) get(id + '-hp').textContent = hpLabel;
   const countdown = (label, until) => label + ' ' + (Math.ceil((until - time) / 100) / 10).toFixed(1) + 's';
-  const conditions = [frozen && countdown('Frozen', fighter.frozenUntil), paralyzed && countdown('Paralyzed', fighter.paralyzedUntil), hazard && countdown(HAZARDS[hazard.kind].label, hazard.until)].filter(Boolean).join(' · ');
+  const conditions = [frozen && countdown('Thaw in', fighter.frozenUntil), paralyzed && countdown('Paralyzed', fighter.paralyzedUntil), burning && countdown('Burning · Faster drop', fighter.burnFallUntil), hazard && countdown(veilRevealed ? 'Tiles briefly revealed' : HAZARDS[hazard.kind].label, hazard.until), warning && 'Seal incoming', boltWarning && 'Bolt Bot special incoming'].filter(Boolean).join(' · ');
   const conditionLabel = get(id + '-conditions');
+  conditionLabel.classList.toggle('bolt-warning-label', boltWarning);
+  conditionLabel.classList.toggle('thaw-countdown', frozen);
   if (conditionLabel.textContent !== conditions) conditionLabel.textContent = conditions;
 
   const recentDamage = fighter.damage && time - fighter.damage.at < 520;
-  const trailHp = recentDamage ? Math.min(fighter.peakHp, fighter.hp - fighter.damage.amount) : fighter.hp;
+  const trailHp = recentDamage ? Math.min(MAX_HP, fighter.hp - fighter.damage.amount) : fighter.hp;
   const track = get(id + '-health-track');
-  track.style.setProperty('--hp', (100 * fighter.hp / fighter.peakHp) + '%');
-  track.style.setProperty('--trail', (100 * trailHp / fighter.peakHp) + '%');
+  track.style.setProperty('--hp', (100 * fighter.hp / MAX_HP) + '%');
+  track.style.setProperty('--trail', (100 * trailHp / MAX_HP) + '%');
   track.classList.toggle('recovering', Boolean(fighter.healing && time - fighter.healing.at < 520));
 
   const status = get(id + '-status');
   if (status.textContent !== fighter.status) status.textContent = fighter.status;
-  status.classList.toggle('special-ready', fighter.combo >= SPECIAL_COMBO && Boolean(fighter.action || fighter.groups.length));
+  status.classList.toggle('special-ready', fighter.combo >= SPECIAL_COMBO && (fighter.action?.special || time >= fighter.specialReadyAt) && Boolean(fighter.action || fighter.groups.length));
 }
 
 function updateControls() {
   battlefield.classList.toggle('paused', state === 'paused');
   pause.disabled = state !== 'playing' && state !== 'paused';
   pause.textContent = state === 'paused' ? 'Resume' : 'Pause';
-  characterPicker.disabled = state === 'playing' || state === 'paused';
+  const inEnding = state === 'ending' || state === 'epilogue';
+  battlefield.hidden = inEnding;
+  ending.hidden = !inEnding;
+  get('duel-guide').hidden = inEnding;
+  start.disabled = state === 'ending';
+  characterPicker.disabled = state === 'playing' || state === 'paused' || inEnding;
   characterPicker.hidden = characterPicker.disabled;
-  controls.forEach(button => { button.disabled = state !== 'playing'; });
+  controls.forEach(button => { button.disabled = state !== 'playing' && state !== 'ending'; });
 }
 
 function renderCharacter() {
@@ -850,9 +1053,9 @@ function renderChapter() {
   const level = currentLevel();
   const chapter = CHAPTERS[level.sprite];
   const completed = state === 'over' && roundWon;
-  battlefield.classList.toggle('restored', completed);
+  battlefield.classList.toggle('restored', completed && levelIndex < LEVELS.length - 1);
   get('chapter-card').hidden = state === 'playing' || state === 'paused';
-  get('chapter-title').textContent = completed && levelIndex === LEVELS.length - 1 ? 'The Valley Rekindled' : chapter.title;
+  get('chapter-title').textContent = chapter.title;
   get('chapter-story').textContent = completed ? chapter.victory : chapter.intro;
   get('chapter-speaker').textContent = level.name;
   get('chapter-line').textContent = completed ? chapter.farewell : chapter.challenge;
@@ -869,6 +1072,7 @@ function resetRound(nextState) {
   featReached = false;
   reachedLowHealth = false;
   workshopReactionAt = -Infinity;
+  emberPhaseAt = null;
   sequence = [];
   time = 0;
   lastFrame = null;
@@ -884,7 +1088,12 @@ function resetRound(nextState) {
 }
 
 function begin() {
-  if (state === 'over' && roundWon) {
+  if (state === 'ending') return;
+  if (state === 'over' && roundWon && levelIndex === LEVELS.length - 1) {
+    beginEnding();
+    return;
+  }
+  if (state === 'epilogue' || (state === 'over' && roundWon)) {
     levelIndex = (levelIndex + 1) % LEVELS.length;
     resetRound('ready');
     message.textContent = 'Start the duel when you’re ready.';
@@ -896,6 +1105,82 @@ function begin() {
   start.textContent = 'Restart';
 }
 
+function beginEnding() {
+  state = 'ending';
+  endingGrid = Array(WIDTH * HEIGHT).fill(null);
+  const bottom = (HEIGHT - 1) * WIDTH;
+  endingGrid[bottom + 2] = endingGrid[bottom + 3] = 'fire';
+  resetEndingPiece();
+  ending.classList.remove('hearths-lit');
+  get('ending-epilogue').hidden = true;
+  get('ending-instructions').hidden = false;
+  get('ending-title').textContent = 'Six Hearths';
+  get('ending-fighter').src = 'assets/' + CHARACTERS[player.element].sprite + '.png';
+  get('chapter-card').hidden = true;
+  get('level-label').textContent = 'The Last Ember · Finale';
+  get('arena-name').hidden = true;
+  message.textContent = 'Make one final match to light the valley.';
+  renderEnding();
+  updateControls();
+}
+
+function resetEndingPiece() {
+  endingPiece = { x: spawnColumn, y: endingTop, blocks: ['fire', 'sword', 'potion'] };
+}
+
+function renderEnding() {
+  const offset = endingTop * WIDTH;
+  const destination = endingPiece && landingRow(endingGrid, endingPiece.x, endingPiece.y);
+  endingCells.forEach((cell, index) => {
+    const absoluteIndex = index + offset;
+    const x = absoluteIndex % WIDTH;
+    const y = Math.floor(absoluteIndex / WIDTH);
+    const active = endingPiece?.x === x && y >= endingPiece.y && y < endingPiece.y + endingPiece.blocks.length;
+    const ghost = endingPiece?.x === x && y >= destination && y < destination + endingPiece.blocks.length;
+    const type = active ? endingPiece.blocks[y - endingPiece.y] : endingGrid[absoluteIndex];
+    paintTile(cell, type, 'cell', active ? ' active' : ghost ? ' ghost' : '');
+  });
+}
+
+function placeEndingPiece() {
+  const { x, y, blocks } = endingPiece;
+  const trial = endingGrid.slice();
+  put(trial, blocks, x, landingRow(trial, x, y));
+  const matches = findGroups(trial);
+  if (!matches.length) {
+    resetEndingPiece();
+    message.textContent = 'The ember is still whole. Try dropping beside the two Fire blocks.';
+    return;
+  }
+
+  clearGroups(trial, matches);
+  endingGrid = trial;
+  endingPiece = null;
+  state = 'epilogue';
+  ending.classList.add('hearths-lit');
+  get('ending-title').textContent = 'The Valley Rekindled';
+  get('ending-epilogue').hidden = false;
+  get('ending-instructions').hidden = true;
+  message.textContent = 'All six hearths are lit.';
+  start.textContent = 'Replay campaign';
+  playTone(SPECIAL_COMBO, true);
+  updateControls();
+  get('ending-title').focus({ preventScroll: true });
+}
+
+function handleEndingAction(action) {
+  const { x, y, blocks } = endingPiece;
+  if (action === 'cycle') cycle(blocks);
+  if (action === 'left' && canPlace(endingGrid, x - 1, y)) endingPiece.x--;
+  if (action === 'right' && canPlace(endingGrid, x + 1, y)) endingPiece.x++;
+  if (action === 'down') {
+    if (canPlace(endingGrid, x, y + 1)) endingPiece.y++;
+    else placeEndingPiece();
+  }
+  if (action === 'drop') placeEndingPiece();
+  renderEnding();
+}
+
 function togglePause() {
   if (state !== 'playing' && state !== 'paused') return;
   state = state === 'playing' ? 'paused' : 'playing';
@@ -905,6 +1190,10 @@ function togglePause() {
 }
 
 function handleAction(action) {
+  if (state === 'ending') {
+    handleEndingAction(action);
+    return;
+  }
   if (state !== 'playing' || !player.piece || player.frozenUntil > time) return;
   if (player.paralyzedUntil > time) {
     if (time < player.inputAt) return;
@@ -918,7 +1207,7 @@ function handleAction(action) {
 
 function hasRecoveryVisuals(fighter) {
   const { feedback } = fighter;
-  return time < aftermathEndsAt(fighter) || (feedback && time - feedback.at < (feedback.special ? SPECIAL_AFTERGLOW : 650));
+  return time < aftermathEndsAt(fighter) || (feedback && time - feedback.at < (feedback.special ? specialAfterglow(feedback) : 650));
 }
 
 function frame(timestamp) {
@@ -942,6 +1231,7 @@ function frame(timestamp) {
 start.addEventListener('click', () => {
   begin();
   if (state === 'playing') controls[0].focus({ preventScroll: true });
+  else if (state === 'ending') get('ending-title').focus();
   else get('chapter-title').focus({ preventScroll: true });
 });
 pause.addEventListener('click', () => {
@@ -984,6 +1274,7 @@ soundButton.addEventListener('click', async () => {
 
 characterPicker.addEventListener('change', () => {
   renderCharacter();
+  render(player);
   renderDuel();
 });
 
@@ -992,7 +1283,7 @@ const keys = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'cycle', ArrowDo
 document.addEventListener('keydown', event => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.target.matches('input, select')) return;
   if (event.key.toLowerCase() === 'p' && !event.repeat) togglePause();
-  if (!Object.hasOwn(keys, event.key) || state !== 'playing') return;
+  if (!Object.hasOwn(keys, event.key) || (state !== 'playing' && state !== 'ending')) return;
   if (event.key === ' ' && event.target.matches('button') && !controls.includes(event.target)) return;
   event.preventDefault();
   if (!event.repeat || ['left', 'right', 'down'].includes(keys[event.key])) handleAction(keys[event.key]);

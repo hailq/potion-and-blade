@@ -22,4 +22,6 @@ The on-screen controls also work with touch. Use **Sound** to enable audio.
 
 Match three or more blocks in a row, column, or diagonal. Potions heal, while swords, arrows, and your fighter’s elemental blocks deal damage. Larger matches and cascades increase their effects. Win a duel by reducing the opponent to zero HP or outlasting their board.
 
+Win all six duels to unlock an untimed finale. One final Fire match lights the valley’s six hearths.
+
 Each chapter has an optional feat. Earned feats are saved locally when browser storage is available.

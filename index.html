@@ -64,9 +64,32 @@
           <span class="opponent-reaction" id="opponent-reaction" hidden></span>
         </div>
       </div>
-      <div class="forge-reunion" aria-hidden="true"><img src="assets/robot.png" alt=""><img src="assets/witch.png" alt=""></div>
     </section>
   </div>
+  <section id="ending" class="ending" aria-labelledby="ending-title" hidden>
+    <div class="ending-heading">
+      <img id="ending-fighter" alt="">
+      <div>
+        <h2 id="ending-title" tabindex="-1">Six Hearths</h2>
+        <p id="ending-instructions">Cycle and place the last piece to make a Fire match. Take your time.</p>
+      </div>
+    </div>
+    <div class="ending-layout">
+      <div class="board ending-board" id="ending-board" aria-hidden="true"></div>
+      <ul class="hearths" aria-label="The valley’s six hearths">
+        <li style="--step:0"><img src="assets/robot.png" alt=""><span>Bolt Workshop</span><i aria-hidden="true"></i></li>
+        <li style="--step:1"><img src="assets/witch.png" alt=""><span>Moonlit Grove</span><i aria-hidden="true"></i></li>
+        <li style="--step:2"><img src="assets/warden.png" alt=""><span>The Iron Gate</span><i aria-hidden="true"></i></li>
+        <li style="--step:3"><img src="assets/golem.png" alt=""><span>Glacier Stair</span><i aria-hidden="true"></i></li>
+        <li style="--step:4"><img src="assets/moth.png" alt=""><span>Lantern Hollow</span><i aria-hidden="true"></i></li>
+        <li style="--step:5"><img src="assets/dragon.png" alt=""><span>Ember Forge</span><i aria-hidden="true"></i></li>
+      </ul>
+    </div>
+    <div class="ending-epilogue" id="ending-epilogue" hidden>
+      <p>You light the first hearth. Your former rivals carry the other five sparks home. By morning, the workshop is warm and the grove has thawed. At Glacier Stair, Rime Golem opens a door to a room full of snow, with a warm kitchen next door.</p>
+      <p><strong>Bolt Bot</strong> <q>Temperature normal. In most rooms.</q></p>
+    </div>
+  </section>
   <p id="message" class="message" role="status">Start a duel to begin.</p>
   <div class="controls" aria-label="Piece controls">
     <button data-action="left"><kbd>←</kbd> Left</button>
@@ -75,14 +98,14 @@
     <button data-action="down"><kbd>↓</kbd> Lower</button>
     <button data-action="drop"><kbd>Space</kbd> Drop</button>
   </div>
-  <footer>
+  <footer id="duel-guide">
     <ul class="legend">
       <li><span class="tile potion" aria-hidden="true"></span> Potion +10 HP</li>
       <li><span class="tile sword" aria-hidden="true"></span> Sword −15 HP</li>
       <li><span id="element-tile" class="tile lightning" aria-hidden="true"></span> <span id="element-label">Lightning −10 HP</span></li>
       <li><span class="tile arrow" aria-hidden="true"></span> Arrow −5 HP</li>
     </ul>
-    <p>Match 3 or more in a line. Every extra block and each step in a cascade adds 50% to its respective multiplier.</p>
+    <p>Match 3 or more in a line. Match size starts at 1× for 3 blocks, 1.5× for 4, and 1.3× for 5. Every block beyond 5 adds 0.15×. Each clear after the first adds 0.1× to the cascade multiplier.</p>
   </footer>
 </main>
 </body>
