@@ -118,7 +118,7 @@
   const FROST_LINE = HEIGHT - 5;
   const HAZARDS = {
     seal: { label: 'Columns sealed', duration: 10300 },
-    frost: { label: 'Bottom rows frozen', duration: 9500 },
+    frost: { label: 'Bottom rows frozen', duration: 11200 },
     veil: { label: 'Tiles concealed', duration: 9000, revealLength: 1100, patchWidth: 3, patchHeight: 4 },
   };
 
