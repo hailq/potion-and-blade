@@ -27,11 +27,14 @@ for (const [id, name] of Object.entries(DUEL_ARENAS)) {
 }
 const moveButtons = [...controls.querySelectorAll('[data-move]')];
 const roomCode = get('room-code');
+const joinButton = get('join-room').querySelector('button');
+const seatTokens = new Map();
 const keys = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'cycle', ArrowDown: 'down', ' ': 'drop' };
 const views = ['local', 'remote'].map(makeView);
 let socket;
 let connection;
 let membership;
+let joiningCode;
 let latest;
 let reconnectTimer;
 let reconnectDeadline = 0;
@@ -107,6 +110,7 @@ function connect(message) {
       return;
     }
     show('Connection lost. Reconnecting…');
+    leaveButton.disabled = true;
     updateInput();
     reconnectDeadline ||= Date.now() + 21000;
     if (Date.now() < reconnectDeadline) {
@@ -117,10 +121,11 @@ function connect(message) {
   });
 }
 
-function clearRoom(reason) {
+function clearRoom(reason, returnCode) {
   clearTimeout(reconnectTimer);
-  if (membership) storeSeat(membership.code, null);
+  if (membership && !returnCode) storeSeat(membership.code, null);
   membership = null;
+  joiningCode = null;
   latest = null;
   socket?.close();
   socket = null;
@@ -129,6 +134,8 @@ function clearRoom(reason) {
   updateLink();
   entry.hidden = false;
   createForm.hidden = false;
+  if (returnCode) roomCode.value = returnCode;
+  updateJoinLabel();
   leaveButton.hidden = true;
   lobby.hidden = true;
   scoreboard.hidden = true;
@@ -141,6 +148,8 @@ function clearRoom(reason) {
 }
 
 function storeSeat(code, token) {
+  if (token) seatTokens.set(code, token);
+  else seatTokens.delete(code);
   try {
     if (token) sessionStorage.setItem('potion-seat-' + code, token);
     else sessionStorage.removeItem('potion-seat-' + code);
@@ -150,7 +159,12 @@ function storeSeat(code, token) {
 }
 
 function readSeat(code) {
+  if (seatTokens.has(code)) return seatTokens.get(code);
   try { return sessionStorage.getItem('potion-seat-' + code); } catch { return null; }
+}
+
+function updateJoinLabel() {
+  setText(joinButton, readSeat(roomCode.value.trim()) ? 'Rejoin room' : 'Join room');
 }
 
 function enteredName() {
@@ -168,11 +182,13 @@ function join(code, token = readSeat(code)) {
   }
   const name = token ? undefined : enteredName();
   if (!token && !name) return;
+  joiningCode = token ? code : null;
   connect({ type: 'join', code, token, name });
 }
 
 function receive(message) {
   if (message.type === 'joined') {
+    joiningCode = null;
     membership = { code: message.code, token: message.token };
     connection = message.seat;
     pendingMoves = [];
@@ -195,7 +211,12 @@ function receive(message) {
     clearRoom('This room expired.');
   } else if (message.type === 'error') {
     if (membership) clearRoom(message.message);
-    else show(message.message);
+    else {
+      if (joiningCode) storeSeat(joiningCode, null);
+      joiningCode = null;
+      updateJoinLabel();
+      show(message.message);
+    }
   }
 }
 
@@ -209,6 +230,7 @@ function renderState() {
   leaveButton.hidden = false;
   lobby.hidden = !configuring;
   scoreboard.hidden = false;
+  leaveButton.disabled = socket?.readyState !== WebSocket.OPEN;
   renderScore(latest);
   renderResult(latest);
   arena.hidden = !snapshot;
@@ -428,18 +450,25 @@ function move(action) {
 }
 
 username.addEventListener('input', () => username.setCustomValidity(''));
+roomCode.addEventListener('input', updateJoinLabel);
 createForm.addEventListener('submit', event => {
   event.preventDefault();
   const name = enteredName();
-  if (name) connect({ type: 'create', name });
+  if (name) {
+    joiningCode = null;
+    connect({ type: 'create', name });
+  }
 });
 get('join-room').addEventListener('submit', event => {
   event.preventDefault();
   join(roomCode.value.trim());
 });
 leaveButton.addEventListener('click', () => {
+  if (!membership || socket?.readyState !== WebSocket.OPEN) return;
+  const { code } = membership;
+  const forfeited = latest?.phase === 'playing';
   send({ type: 'leave' });
-  clearRoom('Room left.');
+  clearRoom(forfeited ? 'Duel forfeited. Rejoin to play again.' : 'Room left. You can rejoin with the same room code.', code);
 });
 picker.addEventListener('change', event => send({ type: 'select', character: event.target.value }));
 readyButton.addEventListener('click', () => send({ type: 'ready' }));
@@ -501,6 +530,7 @@ const invite = new URLSearchParams(location.search).get('room');
 if (invite) {
   createForm.hidden = true;
   roomCode.value = invite;
+  updateJoinLabel();
   const token = readSeat(invite);
   if (token) join(invite, token);
   else {

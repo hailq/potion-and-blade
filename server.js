@@ -63,7 +63,7 @@ function createServer({ publicOrigin } = {}) {
     const players = room.seats.map(seat => seat && {
       connected: Boolean(seat.socket), ready: seat.ready, character: seat.character,
     });
-    const disconnected = room.seats.filter(seat => seat && !seat.socket);
+    const disconnected = room.seats.filter(seat => seat && !seat.socket && seat.rejoinBy !== null);
     const reconnectIn = disconnected.length
       ? Math.max(0, Math.min(...disconnected.map(seat => seat.rejoinBy)) - now)
       : 0;
@@ -166,14 +166,19 @@ function createServer({ publicOrigin } = {}) {
     seat.socket = null;
     const now = Date.now();
     room.activityAt = now;
-    seat.rejoinBy = leave ? now : now + REJOIN_WINDOW;
+    // An intentional leave keeps the seat reserved until the room expires.
+    seat.rejoinBy = leave ? null : now + REJOIN_WINDOW;
     if (room.phase === 'countdown') {
       room.phase = 'lobby';
       room.duel = null;
       room.seats.forEach(entry => { if (entry) entry.ready = false; });
     }
-    if (leave && room.phase === 'playing') finish(room, { winner: 1 - socket.seatIndex, reason: 'left' });
-    if (leave && room.phase !== 'playing') removeSeat(room, socket.seatIndex);
+    if (leave) {
+      room.seats.forEach(entry => { if (entry) entry.ready = false; });
+      if (room.phase === 'playing') {
+        finish(room, { winner: room.seats[1 - socket.seatIndex]?.socket ? 1 - socket.seatIndex : null, reason: 'left' });
+      }
+    }
     if (room.seats.every(entry => !entry)) rooms.delete(room.code);
     else publish(room, now);
   }
@@ -181,7 +186,7 @@ function createServer({ publicOrigin } = {}) {
   function expireSeats(room, now) {
     let changed = false;
     for (const [index, seat] of room.seats.entries()) {
-      if (!seat || seat.socket || seat.rejoinBy > now) continue;
+      if (!seat || seat.socket || seat.rejoinBy === null || seat.rejoinBy > now) continue;
       if (room.phase === 'playing') {
         const other = room.seats[1 - index];
         finish(room, { winner: other?.socket ? 1 - index : null, reason: 'left' });
@@ -273,7 +278,7 @@ function createServer({ publicOrigin } = {}) {
         room.duel.advance(delta);
         if (room.duel.result) finish(room, room.duel.result);
       }
-      if (expired || room.phase !== previousPhase || (now - (room.publishedAt ?? 0) >= 100 && (['countdown', 'playing'].includes(room.phase) || room.seats.some(seat => seat && !seat.socket)))) {
+      if (expired || room.phase !== previousPhase || (now - (room.publishedAt ?? 0) >= 100 && (['countdown', 'playing'].includes(room.phase) || room.seats.some(seat => seat && !seat.socket && seat.rejoinBy !== null)))) {
         publish(room, now);
       }
     }
