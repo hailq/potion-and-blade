@@ -78,6 +78,11 @@
     const { healing, damage } = TYPES[type];
     return {
       type, size: cells.size, combo,
+      diagonal: [...cells].some(index => {
+        const x = index % WIDTH;
+        return [-1, 1].some(dx => x + 2 * dx >= 0 && x + 2 * dx < WIDTH &&
+          cells.has(index + WIDTH + dx) && cells.has(index + 2 * (WIDTH + dx)));
+      }),
       healing: Math.round(healing * sizePercent * comboPercent / 10000),
       damage: Math.round(damage * sizePercent * comboPercent / 10000),
     };
@@ -182,7 +187,66 @@
     'veil-moth': { name: 'Veil Moth', sprite: 'moth', nativeFacing: 0, element: 'fire', accent: '#e9a8ff', hazard: 'veil' },
   };
 
-  const rules = { WIDTH, HEIGHT, FALL, MAX_HP, SPECIAL_COMBO, canPlace, landingRow, put, findGroups, clearGroups, cycle, matchEffect, ACTION_IMPACT, ACTION_END, ELEMENTAL_IMPACT, ELEMENTAL_END, BOLT_SPECIAL_IMPACT, BOLT_SPECIAL_COOLDOWN, EMBER_PHASE_HP, isElementalSpecial, actionTiming, PVP_FIGHTERS, DUEL_ARENAS, normalizePlayerName, ELEMENTAL_STATUS, controlDuration, FROST_LINE, HAZARDS, chooseSealColumns, createHazard, isVeilRevealed };
+  const SUDDEN_DEATH = 180000;
+  function fallMultiplier(time) {
+    return [1, 1.15, 1.3, 1.5, 1.75, 1.75, 2][Math.min(6, Math.floor(time / 30000))];
+  }
+
+  function battlePace(time) {
+    return (time >= SUDDEN_DEATH ? 'Sudden death · ' : '') + fallMultiplier(time) + '× drop' +
+      (time >= SUDDEN_DEATH ? ' · +25% damage · ½ healing' : '');
+  }
+
+  function adjustedDamage(impact, attacker, target, time) {
+    let multiplier = time >= SUDDEN_DEATH ? 1.25 : 1;
+    const type = impact.type;
+    if (attacker.character === 'storm-knight' && type === 'sword') multiplier *= 1.15;
+    if (attacker.character === 'frost-witch' && type === 'snow') multiplier *= 1.2;
+    if (attacker.character === 'ember-drake' && type === 'fire' && attacker.hp <= EMBER_PHASE_HP) multiplier *= 1.25;
+    if (attacker.character === 'veil-moth' && impact.diagonal) multiplier *= 1.25;
+    if (target.character === 'iron-warden' && type === 'sword') multiplier *= .8;
+    if (target.character === 'rime-golem' && type === 'arrow') multiplier *= .8;
+    return Math.round(impact.damage * multiplier);
+  }
+
+  function adjustedHealing(impact, fighter, time) {
+    return Math.round(impact.healing * (fighter.character === 'hex-witch' ? 1.25 : 1) * (time >= SUDDEN_DEATH ? .5 : 1));
+  }
+
+  function fighterActionTiming(move, character, customImpact) {
+    const timing = actionTiming(move, customImpact);
+    if (character !== 'bolt-bot') return timing;
+    const impactAt = customImpact ?? Math.round(timing.impactAt * .8);
+    return { impactAt, endsAt: impactAt + Math.round((timing.endsAt - timing.impactAt) * .8) };
+  }
+
+  function applyCounter(impact, fighter, rival, time, burnKey) {
+    const hazard = fighter.hazard;
+    const burning = fighter[burnKey] > time;
+    if (burning && (impact.type === 'potion' || impact.type === 'snow')) {
+      fighter[burnKey] = impact.type === 'snow' ? time : Math.max(time, fighter[burnKey] - 2000);
+      return impact.type === 'snow' ? 'Flames extinguished' : 'Burn shortened';
+    }
+    if (hazard?.until > time && impact.type === 'sword' && hazard.kind === 'seal') {
+      hazard.cells.delete(hazard.cells.has(fighter.piece?.x) ? fighter.piece.x : hazard.cells.values().next().value);
+      if (!hazard.cells.size) hazard.until = time;
+      return 'Column unsealed';
+    }
+    if (hazard?.until > time && impact.type === 'fire' && hazard.kind === 'frost') {
+      hazard.until = Math.max(time, hazard.until - 3000);
+      return 'Bottom frost shortened';
+    }
+    if (impact.type === 'lightning' && rival.action?.special && !rival.action.landed) {
+      rival.action.landed = true;
+      rival.action.interrupted = true;
+      rival.action.endsAt = Math.min(rival.action.endsAt, rival.clock - rival.action.startedAt + 250);
+      if (rival.action.boltCharge) rival.specialReadyAt = time + BOLT_SPECIAL_COOLDOWN;
+      return 'Special interrupted';
+    }
+    return '';
+  }
+
+  const rules = { SUDDEN_DEATH, fallMultiplier, battlePace, adjustedDamage, adjustedHealing, fighterActionTiming, applyCounter, WIDTH, HEIGHT, FALL, MAX_HP, SPECIAL_COMBO, canPlace, landingRow, put, findGroups, clearGroups, cycle, matchEffect, ACTION_IMPACT, ACTION_END, ELEMENTAL_IMPACT, ELEMENTAL_END, BOLT_SPECIAL_IMPACT, BOLT_SPECIAL_COOLDOWN, EMBER_PHASE_HP, isElementalSpecial, actionTiming, PVP_FIGHTERS, DUEL_ARENAS, normalizePlayerName, ELEMENTAL_STATUS, controlDuration, FROST_LINE, HAZARDS, chooseSealColumns, createHazard, isVeilRevealed };
   if (typeof module !== 'undefined') module.exports = rules;
   else globalThis.PotionRules = rules;
 })();

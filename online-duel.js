@@ -1,7 +1,8 @@
 'use strict';
 
 const rules = require('./rules');
-const { WIDTH, HEIGHT, FALL, MAX_HP, SPECIAL_COMBO, canPlace, landingRow, put, findGroups, clearGroups, cycle, matchEffect, actionTiming, BOLT_SPECIAL_IMPACT, BOLT_SPECIAL_COOLDOWN, EMBER_PHASE_HP, PVP_FIGHTERS, ELEMENTAL_STATUS, controlDuration, FROST_LINE, chooseSealColumns, createHazard, isVeilRevealed } = rules;
+const { WIDTH, HEIGHT, FALL, MAX_HP, SPECIAL_COMBO, canPlace, landingRow, put, findGroups, clearGroups, cycle, matchEffect, BOLT_SPECIAL_IMPACT, BOLT_SPECIAL_COOLDOWN, EMBER_PHASE_HP, PVP_FIGHTERS, ELEMENTAL_STATUS, controlDuration, FROST_LINE, chooseSealColumns, createHazard, isVeilRevealed } = rules;
+const { fallMultiplier, adjustedDamage, adjustedHealing, fighterActionTiming, applyCounter } = rules;
 const FIGHTER_IDS = new Set(Object.keys(PVP_FIGHTERS));
 const ACTIONS = new Set(['left', 'right', 'cycle', 'down', 'drop']);
 const PIECE_TYPES = ['potion', 'sword', 'arrow', 'element'];
@@ -165,7 +166,7 @@ class OnlineDuel {
     const move = side.moves.shift();
     const boltCharge = Boolean(move?.special && side.character === 'bolt-bot');
     side.action = move ? {
-      ...move, ...actionTiming(move, boltCharge ? BOLT_SPECIAL_IMPACT : undefined),
+      ...move, ...fighterActionTiming(move, side.character, boltCharge ? BOLT_SPECIAL_IMPACT : undefined),
       startedAt: side.clock, landed: false, boltCharge,
     } : null;
     if (move?.special && PVP_FIGHTERS[side.character].hazard === 'seal') {
@@ -217,8 +218,8 @@ class OnlineDuel {
         const burnStart = Math.max(start, (side.burnAt ?? 0) + fire.delay);
         const burned = Math.max(0, Math.min(this.time, side.burningUntil) - burnStart);
         const overlap = Math.max(0, Math.min(this.time, side.burningUntil, side.paralyzedUntil) - burnStart);
-        side.fall += elapsed + (burned - overlap * lightning.slowdown) * (fire.fallMultiplier - 1);
-        if (side.fall >= FALL) {
+        side.fall += fallMultiplier(this.time) * (elapsed + (burned - overlap * lightning.slowdown) * (fire.fallMultiplier - 1));
+        while (side.piece && side.fall >= FALL) {
           side.fall -= FALL;
           this.lower(side);
         }
@@ -243,7 +244,7 @@ class OnlineDuel {
       const side = this.fighters[seat];
       const potion = impacts.find(impact => impact.healing);
       if (!potion) continue;
-      const healing = Math.min(potion.healing, MAX_HP - side.hp);
+      const healing = Math.min(adjustedHealing(potion, side, this.time), MAX_HP - side.hp);
       side.hp += healing;
       this.showImpact(side, potion, healing);
     }
@@ -251,7 +252,7 @@ class OnlineDuel {
       const target = this.fighters[1 - seat];
       const attacks = impacts.filter(impact => impact.damage);
       if (!attacks.length) continue;
-      const damage = Math.min(target.hp, attacks.reduce((amount, attack) => amount + attack.damage, 0));
+      const damage = Math.min(target.hp, attacks.reduce((amount, attack) => amount + adjustedDamage(attack, this.fighters[seat], target, this.time), 0));
       target.hp -= damage;
       if (target.character === 'ember-drake' && target.hp > 0 && target.hp <= EMBER_PHASE_HP) target.forgeFlared = true;
       const hit = attacks.at(-1);
@@ -259,6 +260,13 @@ class OnlineDuel {
       if (hit.special && hit.type === 'snow') target.frozenUntil = Math.max(target.frozenUntil, this.time + hit.duration);
       if (hit.special && hit.type === 'lightning') target.paralyzedUntil = Math.max(target.paralyzedUntil, this.time + hit.duration);
       if (hit.special && hit.type === 'fire') target.burningUntil = Math.max(target.burningUntil, this.time + fire.delay + hit.duration);
+    }
+    for (const [seat, impacts] of effects.entries()) {
+      const side = this.fighters[seat];
+      for (const impact of impacts) {
+        const label = applyCounter(impact, side, this.fighters[1 - seat], this.time, 'burningUntil');
+        if (label) side.counter = { label, until: this.time + 1800 };
+      }
     }
     this.checkResult();
   }
@@ -304,7 +312,7 @@ class OnlineDuel {
           landingLimit: this.landingLimit(side),
           burnAt: side.burnAt, frostAt: side.frostAt, stunAt: side.stunAt,
           frozenUntil: side.frozenUntil, paralyzedUntil: side.paralyzedUntil, burningUntil: side.burningUntil,
-          feedback: side.feedback, damage: side.damage, healing: side.healing,
+          counter: side.counter, feedback: side.feedback, damage: side.damage, healing: side.healing,
         };
       }),
     };

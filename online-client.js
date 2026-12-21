@@ -1,6 +1,7 @@
 'use strict';
 
 const { WIDTH, HEIGHT, MAX_HP, SPECIAL_COMBO, landingRow, canPlace, cycle, PVP_FIGHTERS, DUEL_ARENAS, normalizePlayerName, ELEMENTAL_STATUS, FROST_LINE, HAZARDS, isVeilRevealed } = globalThis.PotionRules;
+const { SUDDEN_DEATH, battlePace } = globalThis.PotionRules;
 const { AFTERMATH_DELAY, createCombatView, renderCombat } = globalThis.PotionCombat;
 const get = id => document.getElementById(id);
 const entry = get('room-entry');
@@ -257,7 +258,8 @@ function renderState() {
     const local = snapshot.fighters[connection];
     const rival = snapshot.fighters[1 - connection];
     arena.dataset.arena = matchArena;
-    setText(arenaName, DUEL_ARENAS[matchArena]);
+    setText(arenaName, DUEL_ARENAS[matchArena] + (phase === 'playing' ? ' · ' + battlePace(snapshot.time) : ''));
+    arena.classList.toggle('sudden-death', phase === 'playing' && snapshot.time >= SUDDEN_DEATH);
     arena.classList.toggle('forge-flare', phase !== 'finished' && (local.forgeFlared || rival.forgeFlared));
     renderBoard(views[0], localFighter(snapshot), snapshot.time, rival.action);
     renderBoard(views[1], rival, snapshot.time, local.action);
@@ -406,7 +408,7 @@ function renderBoard(view, fighter, time, incoming) {
   view.combat.slot.classList.toggle('frozen', frozen > 0);
   view.combat.slot.classList.toggle('paralyzed', slowed > 0);
   const seconds = milliseconds => (Math.ceil(milliseconds / 100) / 10).toFixed(1) + 's';
-  const conditions = [frozen && 'Thaw in ' + seconds(frozen), slowed && 'Paralyzed ' + seconds(slowed),
+  const conditions = [fighter.counter?.until > time && fighter.counter.label, frozen && 'Thaw in ' + seconds(frozen), slowed && 'Paralyzed ' + seconds(slowed),
     burned && 'Burning ' + seconds(burned),
     warned.size > 0 && 'Seal incoming',
     boltWarning && 'Bolt Bot special incoming',

@@ -67,9 +67,8 @@
     return isElementalSpecial(effect) ? ELEMENTAL_AFTERGLOW : SPECIAL_AFTERGLOW;
   }
 
-  function renderAvatar(fighter, source, target, time, victory) {
-    const { action, feedback, sprite, prop, flash, damage, healing, damageNumber, healNumber } = fighter;
-    const reduced = motionPreference.matches;
+  function avatarPose(fighter, source, target) {
+    const action = fighter.action?.interrupted ? null : fighter.action;
     const elapsed = action ? fighter.clock - action.startedAt : 0;
     const type = action?.type;
     const direction = Math.sign(target.x - source.x);
@@ -79,11 +78,22 @@
     const approach = Math.min(1, Math.max(0, (elapsed - windup) / (impactAt - windup)));
     const retreat = Math.min(1, Math.max(0, (elapsed - impactAt) / (endsAt - impactAt)));
     const swordReach = (target.x - source.x) - direction * target.size * 0.55;
-    const dash = type === 'sword' && !action.special ? swordReach * approach * (1 - retreat) : 0;
-    const lift = type === 'potion' ? -Math.sin(approach * Math.PI / 2) * (1 - retreat) * 5 : 0;
+    const reduced = motionPreference.matches;
+    const dash = !reduced && type === 'sword' && !action.special ? swordReach * approach * (1 - retreat) : 0;
+    const lift = !reduced && type === 'potion' ? -Math.sin(approach * Math.PI / 2) * (1 - retreat) * 5 : 0;
+    return { action, elapsed, type, direction, windup, impactAt, approach, retreat, dash, lift };
+  }
+
+  function renderAvatar(fighter, source, target, pose, time, victory) {
+    const { feedback, sprite, prop, flash, damage, healing, damageNumber, healNumber } = fighter;
+    const { action, elapsed, type, direction, windup, impactAt, approach, retreat, dash, lift } = pose;
+    const reduced = motionPreference.matches;
     const hit = damage && time - damage.at < 150;
     const tilt = type === 'potion' ? direction * -12 * approach * (1 - retreat) : hit ? -direction * 10 : 0;
     sprite.style.transform = reduced ? '' : 'translate(' + dash + 'px,' + lift + 'px) rotate(' + tilt + 'deg)';
+    for (const effect of [fighter.aftermath, fighter.iceShards, fighter.releaseSparks]) {
+      effect.style.translate = dash + 'px ' + lift + 'px';
+    }
     sprite.classList.toggle('hit', Boolean(hit));
     sprite.classList.toggle('healed', Boolean(healing && time - healing.at < 650));
     sprite.classList.toggle('casting', Boolean(type));
@@ -93,12 +103,17 @@
     prop.hidden = !type || (elapsed > impactAt + (action.special ? 140 : 70) && type !== 'potion');
     if (!prop.hidden) {
       const potion = type === 'potion';
-      const flight = potion || type === 'sword' || (action.special && type === 'lightning') ? 0 : approach;
-      const travel = (target.x - source.x) * flight;
+      let flight = approach;
+      if (potion) flight = 0;
+      else if (type === 'sword' && !action.special) flight = Math.max(0, (approach - .75) / .25);
+      else if (action.special && type === 'lightning') flight = elapsed >= impactAt ? 1 : 0;
+      if (reduced && !potion) flight = elapsed >= impactAt ? 1 : 0;
       const arc = type === 'arrow' ? -source.size * 0.65 * Math.sin(approach * Math.PI) : 0;
-      const x = action.special && !potion && elapsed >= impactAt ? target.x : source.x + (reduced ? 0 : dash + travel) + direction * source.size * 0.3 * (1 - flight);
       const fireArc = action.special && type === 'fire' ? -source.size * 0.75 * Math.sin(Math.PI * approach) : 0;
-      const y = source.y + (reduced ? 0 : lift + arc + fireArc) + (potion ? source.size * (0.22 - 0.42 * approach) : 0);
+      const handX = source.x + direction * source.size * 0.3;
+      const handY = source.y + (potion ? source.size * (0.22 - 0.42 * approach) : 0);
+      const x = handX + (target.x - handX) * flight;
+      const y = handY + (target.y - handY) * flight + (reduced ? 0 : arc + fireArc);
       prop.className = 'battle-prop ' + type + (action.special ? ' special' : type === 'arrow' && elapsed < windup ? ' drawing' : '');
       prop.style.setProperty('--facing', direction);
       prop.style.setProperty('--angle', (potion ? direction * -55 * approach : direction * (type === 'sword' ? 25 + 85 * approach : type === 'arrow' ? 41 : 0)) + 'deg');
@@ -237,7 +252,16 @@
         boardTop: board.getBoundingClientRect().top - bounds.top,
       };
     });
-    fighters.forEach((fighter, index) => renderAvatar(fighter, positions[index], positions[1 - index], time, fighter === victor));
+    // Resolve both movements before aiming either fighter's attack.
+    const poses = fighters.map((fighter, index) => avatarPose(fighter, positions[index], positions[1 - index]));
+    const movingPositions = positions.map((position, index) => ({
+      ...position,
+      x: position.x + poses[index].dash,
+      y: position.y + poses[index].lift,
+    }));
+    fighters.forEach((fighter, index) => renderAvatar(
+      fighter, movingPositions[index], movingPositions[1 - index], poses[index], time, fighter === victor,
+    ));
   }
 
   globalThis.PotionCombat = { AFTERMATH_DELAY, createCombatView, renderCombat, aftermathEndsAt, specialAfterglow };

@@ -2,6 +2,7 @@
 
 const { WIDTH, HEIGHT, FALL, MAX_HP, SPECIAL_COMBO, canPlace, landingRow, put, findGroups, clearGroups, cycle, matchEffect } = globalThis.PotionRules;
 const { FROST_LINE, HAZARDS, chooseSealColumns, createHazard, isVeilRevealed } = globalThis.PotionRules;
+const { SUDDEN_DEATH, fallMultiplier, battlePace, adjustedDamage, adjustedHealing, fighterActionTiming, applyCounter } = globalThis.PotionRules;
 const LEVELS = [
   { name: 'Bolt Bot', arena: 'Bolt Workshop', sprite: 'robot', element: 'lightning', accent: '#f7a6d6', reaction: 1275, move: 315, noise: 30, comboBias: 24, lookAhead: 0.68, candidateLimit: 12 },
   { name: 'Hex Witch', arena: 'Moonlit Grove', sprite: 'witch', element: 'snow', accent: '#c6a7ff', reaction: 885, move: 225, noise: 11 },
@@ -79,7 +80,7 @@ const CHARACTERS = {
 };
 const CLEAR = 245;
 const names = ['potion', 'sword', 'element', 'arrow'];
-const { BOLT_SPECIAL_IMPACT, BOLT_SPECIAL_COOLDOWN, EMBER_PHASE_HP, actionTiming, ELEMENTAL_STATUS, controlDuration } = globalThis.PotionRules;
+const { BOLT_SPECIAL_IMPACT, BOLT_SPECIAL_COOLDOWN, EMBER_PHASE_HP, ELEMENTAL_STATUS, controlDuration } = globalThis.PotionRules;
 const { AFTERMATH_DELAY, createCombatView, renderCombat, aftermathEndsAt, specialAfterglow } = globalThis.PotionCombat;
 const BURN_VISUAL_LENGTH = AFTERMATH_DELAY + ELEMENTAL_STATUS.fire.duration;
 const BURN_FALL_MULTIPLIER = ELEMENTAL_STATUS.fire.fallMultiplier;
@@ -169,7 +170,7 @@ function reset(fighter) {
   Object.assign(fighter, {
     grid: Array(WIDTH * HEIGHT).fill(null), hp: MAX_HP, index: 0, piece: null,
     groups: [], combo: 0, status: '', clock: 0, fallClock: 0, burnFallUntil: 0, frozenUntil: 0, paralyzedUntil: 0, burnVisualLength: BURN_VISUAL_LENGTH - AFTERMATH_DELAY, burnAt: -Infinity, frostAt: -Infinity, stunAt: -Infinity, inputAt: 0, toppedOut: false, lastMatch: null,
-    hazard: null, thawPending: false, specialReadyAt: 0, boardWaitingForAction: false, actions: [], action: null, feedback: null, damage: null, healing: null,
+    hazard: null, counter: null, thawPending: false, specialReadyAt: 0, boardWaitingForAction: false, actions: [], action: null, feedback: null, damage: null, healing: null,
   });
 }
 
@@ -297,7 +298,7 @@ function spawn(fighter) {
 
 function isBurning(fighter) {
   return time < fighter.burnFallUntil &&
-    time >= fighter.burnFallUntil - BURN_VISUAL_LENGTH + AFTERMATH_DELAY;
+    time >= fighter.burnAt + AFTERMATH_DELAY;
 }
 
 function canQueueSpecial(fighter) {
@@ -370,7 +371,7 @@ function startAvatarAction(fighter) {
   const { size, combo, special, name } = move;
   const boltCharge = Boolean(special && fighter === computer && currentLevel().sprite === 'robot');
   fighter.action = {
-    ...move, ...actionTiming(move, boltCharge ? BOLT_SPECIAL_IMPACT : undefined), startedAt: fighter.clock, landed: false, boltCharge,
+    ...move, ...fighterActionTiming(move, fighter.character, boltCharge ? BOLT_SPECIAL_IMPACT : undefined), startedAt: fighter.clock, landed: false, boltCharge,
   };
   if (special && fighter === computer && currentLevel().hazard === 'seal') {
     fighter.action.sealColumns = chooseSealColumns(player.piece?.x, spawnColumn);
@@ -436,6 +437,9 @@ function renderOpponentReaction(fighter) {
 }
 
 function renderDuel() {
+  battlefield.classList.toggle('sudden-death', state === 'playing' && time >= SUDDEN_DEATH);
+  const paceLabel = currentLevel().arena + (state === 'playing' || state === 'paused' ? ' · ' + battlePace(time) : '');
+  if (arenaMessage.textContent !== paceLabel) arenaMessage.textContent = paceLabel;
   battlefield.classList.toggle('forge-flare', state !== 'over' && emberPhaseAt !== null);
   renderOpponentReaction(computer);
   renderCombat(battlefield, fighters, time, state === 'over' ? victor : null);
@@ -510,11 +514,11 @@ function tick(delta) {
     const slowedTime = Math.max(0, Math.min(time, fighter.paralyzedUntil) - thawedAt);
     const elapsed = time - thawedAt - slowedTime * ELEMENTAL_STATUS.lightning.slowdown;
     fighter.clock += elapsed;
-    const burnStart = Math.max(thawedAt, fighter.burnFallUntil - BURN_VISUAL_LENGTH + AFTERMATH_DELAY);
+    const burnStart = Math.max(thawedAt, fighter.burnAt + AFTERMATH_DELAY);
     const burnEnd = Math.min(time, fighter.burnFallUntil);
     const burnTime = Math.max(0, burnEnd - burnStart);
     const slowedBurnTime = Math.max(0, Math.min(burnEnd, fighter.paralyzedUntil) - burnStart);
-    fighter.fallClock += elapsed + (burnTime - slowedBurnTime * ELEMENTAL_STATUS.lightning.slowdown) * (BURN_FALL_MULTIPLIER - 1);
+    fighter.fallClock += fallMultiplier(time) * (elapsed + (burnTime - slowedBurnTime * ELEMENTAL_STATUS.lightning.slowdown) * (BURN_FALL_MULTIPLIER - 1));
   }
   for (const fighter of fighters) {
     if (fighter.frozenUntil > time) continue;
@@ -533,7 +537,7 @@ function tick(delta) {
   for (const [index, impact] of impacts.entries()) {
     if (!impact?.healing) continue;
     const fighter = fighters[index];
-    const healing = Math.min(impact.healing, MAX_HP - fighter.hp);
+    const healing = Math.min(adjustedHealing(impact, fighter, time), MAX_HP - fighter.hp);
     fighter.hp += healing;
     if (fighter === player && currentLevel().sprite === 'dragon' && reachedLowHealth && fighter.hp >= 50) {
       featReached = true;
@@ -543,7 +547,7 @@ function tick(delta) {
   for (const [index, impact] of impacts.entries()) {
     if (!impact?.damage) continue;
     const fighter = opponent(fighters[index]);
-    const damage = Math.min(fighter.hp, impact.damage);
+    const damage = Math.min(fighter.hp, adjustedDamage(impact, fighters[index], fighter, time));
     fighter.hp -= damage;
     if (fighter === computer && currentLevel().sprite === 'dragon' && emberPhaseAt === null &&
         fighter.hp > 0 && fighter.hp <= EMBER_PHASE_HP) {
@@ -555,14 +559,32 @@ function tick(delta) {
     }
     if (fighter === player && fighter.hp > 0 && fighter.hp <= 25) reachedLowHealth = true;
     showImpact(fighter, impact, -damage);
-    if (impact.special && impact.type === 'fire') fighter.burnFallUntil = time + BURN_VISUAL_LENGTH;
+    if (impact.special && impact.type === 'fire') {
+      fighter.burnFallUntil = time + BURN_VISUAL_LENGTH;
+      fighter.burnVisualLength = ELEMENTAL_STATUS.fire.duration;
+    }
     if (impact.status === 'frozen') fighter.frozenUntil = Math.max(fighter.frozenUntil, time + impact.duration);
     if (impact.status === 'paralyzed') fighter.paralyzedUntil = Math.max(fighter.paralyzedUntil, time + impact.duration);
+  }
+  for (const [index, impact] of impacts.entries()) {
+    if (!impact) continue;
+    const fighter = fighters[index];
+    const label = applyCounter(impact, fighter, opponent(fighter), time, 'burnFallUntil');
+    if (label) {
+      fighter.counter = { label, until: time + 1800 };
+      if (Number.isFinite(fighter.burnAt)) fighter.burnVisualLength = Math.max(0, fighter.burnFallUntil - fighter.burnAt - AFTERMATH_DELAY);
+    }
   }
   finishIfNeeded();
   if (state !== 'playing') return;
   for (const fighter of fighters) {
-    if (fighter.piece && fighter.frozenUntil <= time && fighter.fallClock >= fighter.fallAt) act(fighter, 'down');
+    while (fighter.piece && fighter.frozenUntil <= time && fighter.fallClock >= fighter.fallAt) {
+      const piece = fighter.piece;
+      const nextFall = fighter.fallAt + FALL;
+      act(fighter, 'down');
+      if (fighter.piece !== piece || fighter.fallAt < nextFall) break;
+      fighter.fallAt = nextFall;
+    }
   }
   if (computer.piece && computer.frozenUntil <= time && computer.clock >= computer.moveAt) computerMove();
   finishIfNeeded();
@@ -628,7 +650,7 @@ function render(fighter) {
   const hpLabel = fighter.hp + ' HP';
   if (get(id + '-hp').textContent !== hpLabel) get(id + '-hp').textContent = hpLabel;
   const countdown = (label, until) => label + ' ' + (Math.ceil((until - time) / 100) / 10).toFixed(1) + 's';
-  const conditions = [frozen && countdown('Thaw in', fighter.frozenUntil), paralyzed && countdown('Paralyzed', fighter.paralyzedUntil), burning && countdown('Burning · Faster drop', fighter.burnFallUntil), hazard && countdown(veilRevealed ? 'Tiles briefly revealed' : HAZARDS[hazard.kind].label, hazard.until), warning && 'Seal incoming', boltWarning && 'Bolt Bot special incoming'].filter(Boolean).join(' · ');
+  const conditions = [fighter.counter?.until > time && fighter.counter.label, frozen && countdown('Thaw in', fighter.frozenUntil), paralyzed && countdown('Paralyzed', fighter.paralyzedUntil), burning && countdown('Burning · Faster drop', fighter.burnFallUntil), hazard && countdown(veilRevealed ? 'Tiles briefly revealed' : HAZARDS[hazard.kind].label, hazard.until), warning && 'Seal incoming', boltWarning && 'Bolt Bot special incoming'].filter(Boolean).join(' · ');
   const conditionLabel = get(id + '-conditions');
   conditionLabel.classList.toggle('bolt-warning-label', boltWarning);
   conditionLabel.classList.toggle('thaw-countdown', frozen);
@@ -663,6 +685,7 @@ function updateControls() {
 function renderCharacter() {
   player.element = characterPicker.querySelector('input:checked').value;
   const character = CHARACTERS[player.element];
+  player.character = { lightning: 'storm-knight', fire: 'ember-drake', snow: 'frost-witch' }[player.element];
   player.slot.dataset.avatar = character.sprite;
   get('player-sprite').src = 'assets/' + character.sprite + '.png';
   get('player-name').textContent = 'You · ' + character.name;
@@ -674,6 +697,7 @@ function renderCharacter() {
 function renderLevel() {
   const level = currentLevel();
   computer.element = level.element;
+  computer.character = level.name.toLowerCase().replaceAll(' ', '-');
   battlefield.dataset.arena = level.sprite;
   arenaMessage.textContent = level.arena;
   renderCharacter();

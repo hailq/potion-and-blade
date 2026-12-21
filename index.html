@@ -18,9 +18,9 @@
   <fieldset id="character-picker" class="character-picker">
     <legend>Choose your fighter</legend>
     <div class="fighter-options">
-      <label><input type="radio" name="character" value="lightning" checked><img src="assets/knight.png" alt=""><span>Storm Knight<small>Lightning</small></span></label>
-      <label><input type="radio" name="character" value="fire"><img src="assets/dragon.png" alt=""><span>Ember Drake<small>Fire</small></span></label>
-      <label><input type="radio" name="character" value="snow"><img src="assets/witch.png" alt=""><span>Frost Witch<small>Snow</small></span></label>
+      <label><input type="radio" name="character" value="lightning" checked><img src="assets/knight.png" alt=""><span>Storm Knight<small>Lightning · Sword +15%</small></span></label>
+      <label><input type="radio" name="character" value="fire"><img src="assets/dragon.png" alt=""><span>Ember Drake<small>Fire · Fire +25% at ≤125 HP</small></span></label>
+      <label><input type="radio" name="character" value="snow"><img src="assets/witch.png" alt=""><span>Frost Witch<small>Snow · Snow +20%</small></span></label>
     </div>
   </fieldset>
   <section class="chapter-card" id="chapter-card" aria-labelledby="chapter-title">
@@ -107,6 +107,7 @@
       <li><span id="element-tile" class="tile lightning" aria-hidden="true"></span> <span id="element-label">Lightning −10 HP</span></li>
       <li><span class="tile arrow" aria-hidden="true"></span> Arrow −5 HP</li>
     </ul>
+    <p>Counters: Potion shortens burning by 2s, Snow extinguishes it, Sword unseals a column, Fire shortens bottom frost by 3s, and Lightning interrupts a charging special.</p>
     <p>Match 3 or more in a line. Match size starts at 1× for 3 blocks, 1.5× for 4, and 1.3× for 5. Every block beyond 5 adds 0.15×. Each clear after the first adds 0.1× to the cascade multiplier.</p>
   </footer>
 </main>

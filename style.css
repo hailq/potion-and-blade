@@ -1315,3 +1315,99 @@ h2 { display: flex; align-items: center; gap: 5px; }
   .duel-results[data-outcome] .result-hero img,
   .duel-results[data-outcome] .result-light::after { animation: none; }
 }
+
+
+/* Sudden death is signaled around the entire duel. */
+.arena.sudden-death {
+  outline: 2px solid #ff805d;
+  outline-offset: 3px;
+  box-shadow: 0 0 22px #ff542d66;
+  animation: sudden-death-glow 1.8s ease-in-out infinite alternate;
+}
+@keyframes sudden-death-glow {
+  to { box-shadow: 0 0 32px #ff542dbb; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena.sudden-death { animation: none; }
+}
+
+
+/* Keep combat labels from moving the touch controls during a duel. */
+.fighter .conditions {
+  display: block;
+  block-size: calc(2 * 1.35em + 8px);
+  line-height: 1.35;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  padding: 3px 4px;
+  margin: 4px 0 0;
+  border: 1px solid transparent;
+}
+.fighter .conditions:empty { display: block; }
+.fighter .conditions.thaw-countdown {
+  width: 100%;
+  font-size: .82rem;
+  margin: 4px 0 0;
+  border-color: #a9efff;
+}
+.action-row {
+  block-size: clamp(44px, 7vw, 70px);
+}
+.action-row .status {
+  max-block-size: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.message {
+  block-size: 2.8em;
+  line-height: 1.4;
+  overflow-y: auto;
+}
+@media (max-width: 650px) {
+  header .heading { width: 100%; min-width: 0; }
+  header .heading > div { flex: 1; min-width: 0; }
+  #arena-name {
+    block-size: 2.7em;
+    line-height: 1.35;
+    overflow-y: auto;
+  }
+  .fighter .conditions { block-size: calc(3 * 1.35em + 8px); }
+}
+@media (max-width: 650px) {
+  .fighter-title {
+    flex-wrap: nowrap;
+    block-size: 3.6em;
+    align-items: center;
+  }
+  .fighter-title h2 {
+    min-width: 0;
+    max-block-size: 100%;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+  .fighter-title span {
+    flex: 0 0 6ch;
+    text-align: end;
+  }
+}
+
+
+@media (max-width: 650px) {
+  header .actions { width: 100%; gap: 6px; flex-wrap: nowrap; }
+  header .actions > * { flex: 1; text-align: center; padding: 7px 5px; font-size: .82rem; white-space: nowrap; }
+  main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .controls {
+    position: fixed;
+    inset-inline: clamp(12px, 3vw, 30px);
+    bottom: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 0 max(6px, env(safe-area-inset-bottom));
+    background: #211a33;
+  }
+  .controls button { min-height: 44px; padding: 5px 2px; font-size: .82rem; }
+  .controls kbd { display: block; font-size: .72rem; }
+}
