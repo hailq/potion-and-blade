@@ -2,7 +2,14 @@
   "name": "potion-and-blade",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "ws": "8.21.3" }
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/smoke.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "8.21.3"
+  }
 }

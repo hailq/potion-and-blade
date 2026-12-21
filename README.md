@@ -42,3 +42,12 @@ For players on different devices, run the server on a host both can reach. Set `
 Both players can pick any of the eight fighters and see the same combat animations as the campaign. Both players receive the same piece sequence, with the elemental blocks adapted to their fighters. The server settles matches and damage. Online duels use the same board layout, cascade pacing, and elemental special timings as the campaign. Iron Warden, Rime Golem, and Veil Moth still bring their signature board hazards. A disconnected player has 20 seconds to rejoin. Rooms and match state are held in memory for the lifetime of the server process.
 
 After choosing **Leave room**, select **Rejoin room** or reopen the invite in the same browser tab to return to your seat. Leaving during a live duel forfeits the round. Your fighter and room score carry over when you return. Reserved seats expire with the room after 30 minutes of inactivity.
+
+## Publish at potion-and-blade.hailq.space
+
+1. Deploy this release to a single always-on Node web service with HTTPS and WebSocket support. Use Node 24, install with `npm ci --omit=dev` and start with `npm start`. Alternatively build the included Dockerfile. Use one process and one replica because rooms live in memory. Deployments interrupt active games.
+2. Set `HOST=0.0.0.0` and `PUBLIC_ORIGIN=https://potion-and-blade.hailq.space` without a trailing slash. Use the host's assigned PORT or 8080. Configure the health check at `/` and forward WebSocket upgrades at `/duel`.
+3. Add potion-and-blade.hailq.space as a custom domain on the service. In Cloudflare DNS add only the potion-and-blade record using the service's assigned CNAME target or IP address. Start with DNS only. Keep the existing root redirect and bartender records intact. Complete any domain verification requested by the service and wait for its TLS certificate.
+4. From a local checkout with dependencies installed run `npm test -- https://potion-and-blade.hailq.space`. This creates a temporary two-player match. Then open the campaign and try an invite on another device. If the hostname changes, update PUBLIC_ORIGIN and the test URL together.
+
+For GitHub deployments push the tested files before connecting the branch. For rollback redeploy the previous working release. On first launch remove only the new potion-and-blade record if the service fails verification.

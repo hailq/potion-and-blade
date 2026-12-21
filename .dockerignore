@@ -1,0 +1,13 @@
+*
+!package*.json
+!server.js
+!online-duel.js
+!rules.js
+!game.js
+!combat-effects.js
+!online-client.js
+!index.html
+!online.html
+!style.css
+!assets/
+!assets/*.png
