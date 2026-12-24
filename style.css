@@ -1051,6 +1051,18 @@ h2 { display: flex; align-items: center; gap: 5px; }
 .online .fighter-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 650px) {
   .online .fighter-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fighter-options img { width: 24px; flex: none; }
+  #character-picker .fighter-options label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    text-align: center;
+  }
+  #character-picker .fighter-options input,
+  #character-picker .fighter-options img { grid-area: 1 / 1; }
+  #character-picker .fighter-options input { justify-self: start; }
+  #character-picker .fighter-ability > span { justify-content: center; }
 }
 
 .arena-selection {
