@@ -43,14 +43,78 @@
     <fieldset id="online-picker" class="character-picker">
       <legend>Fighter</legend>
       <div class="fighter-options">
-        <label><input type="radio" name="character" value="storm-knight" checked><img src="assets/knight.png" alt=""><span>Storm Knight<small>Lightning · Sword +15%</small></span></label>
-        <label><input type="radio" name="character" value="ember-drake"><img src="assets/dragon.png" alt=""><span>Ember Drake<small>Fire · Fire +25% at ≤125 HP</small></span></label>
-        <label><input type="radio" name="character" value="frost-witch"><img src="assets/witch.png" alt=""><span>Frost Witch<small>Snow · Snow +20%</small></span></label>
-        <label><input type="radio" name="character" value="bolt-bot"><img src="assets/robot.png" alt=""><span>Bolt Bot<small>Lightning · 20% faster attacks</small></span></label>
-        <label><input type="radio" name="character" value="hex-witch"><img src="assets/witch.png" alt=""><span>Hex Witch<small>Snow · Healing +25%</small></span></label>
-        <label><input type="radio" name="character" value="iron-warden"><img src="assets/warden.png" alt=""><span>Iron Warden<small>Lightning · Sword damage taken −20%</small></span></label>
-        <label><input type="radio" name="character" value="rime-golem"><img src="assets/golem.png" alt=""><span>Rime Golem<small>Snow · Arrow damage taken −20%</small></span></label>
-        <label><input type="radio" name="character" value="veil-moth"><img src="assets/moth.png" alt=""><span>Veil Moth<small>Fire · Diagonal damage +25%</small></span></label>
+        <label>
+          <input type="radio" name="character" value="storm-knight" checked>
+          <img src="assets/knight.png" alt="">
+          <span class="fighter-name">Storm Knight
+            <span class="fighter-ability" role="img" aria-label="Lightning · +15% Sword damage">
+              <span aria-hidden="true"><span class="tile lightning"></span><span class="tile sword"></span> Damage +15%</span>
+            </span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="character" value="ember-drake">
+          <img src="assets/dragon.png" alt="">
+          <span class="fighter-name">Ember Drake
+            <span class="fighter-ability" role="img" aria-label="Fire · +25% Fire damage at 125 HP or less">
+              <span aria-hidden="true"><span class="tile fire"></span> +25% at ≤125 HP</span>
+            </span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="character" value="frost-witch">
+          <img src="assets/witch.png" alt="">
+          <span class="fighter-name">Frost Witch
+            <span class="fighter-ability" role="img" aria-label="Snow · +20% Snow damage">
+              <span aria-hidden="true"><span class="tile snow"></span> Damage +20%</span>
+            </span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="character" value="bolt-bot">
+          <img src="assets/robot.png" alt="">
+          <span class="fighter-name">Bolt Bot
+            <span class="fighter-ability" role="img" aria-label="Lightning · 20% shorter attack timings">
+              <span aria-hidden="true"><span class="tile lightning"></span> Attack time −20%</span>
+            </span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="character" value="hex-witch">
+          <img src="assets/witch.png" alt="">
+          <span class="fighter-name">Hex Witch
+            <span class="fighter-ability" role="img" aria-label="Snow · +25% healing">
+              <span aria-hidden="true"><span class="tile snow"></span><span class="tile potion"></span> Heal +25%</span>
+            </span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="character" value="iron-warden">
+          <img src="assets/warden.png" alt="">
+          <span class="fighter-name">Iron Warden
+            <span class="fighter-ability" role="img" aria-label="Lightning · Takes 20% less Sword damage">
+              <span aria-hidden="true"><span class="tile lightning"></span><span class="tile sword"></span> Taken −20%</span>
+            </span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="character" value="rime-golem">
+          <img src="assets/golem.png" alt="">
+          <span class="fighter-name">Rime Golem
+            <span class="fighter-ability" role="img" aria-label="Snow · Takes 20% less Arrow damage">
+              <span aria-hidden="true"><span class="tile snow"></span><span class="tile arrow"></span> Taken −20%</span>
+            </span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="character" value="veil-moth">
+          <img src="assets/moth.png" alt="">
+          <span class="fighter-name">Veil Moth
+            <span class="fighter-ability" role="img" aria-label="Fire · +25% damage from diagonal matches">
+              <span aria-hidden="true"><span class="tile fire"></span> Diagonal +25%</span>
+            </span>
+          </span>
+        </label>
       </div>
     </fieldset>
     <div class="arena-selection">
@@ -140,15 +204,40 @@
     <button data-move="down"><kbd>↓</kbd> Lower</button>
     <button data-move="drop"><kbd>Space</kbd> Drop</button>
   </div>
-  <footer id="online-guide" hidden>
-    <ul class="legend">
+  <footer id="online-guide" class="play-guide" aria-labelledby="online-guide-title" hidden>
+    <h2 id="online-guide-title">How to play</h2>
+    <div class="guide-basics">
+      <div>
+        <strong>Match 3 or more</strong>
+        <div class="guide-patterns" aria-label="Match horizontally, vertically, or diagonally" role="img">
+          <span class="guide-grid across" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="guide-grid down" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="guide-grid diagonal" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+      </div>
+      <div class="guide-combo">
+        <strong>3+ clears in one drop</strong>
+        <span>Triggers a special</span>
+      </div>
+    </div>
+    <ul class="legend guide-blocks" aria-label="Base effects for a 3-block match">
       <li><span class="tile potion" aria-hidden="true"></span> Potion +10 HP</li>
       <li><span class="tile sword" aria-hidden="true"></span> Sword −15 HP</li>
       <li><span id="online-element-tile" class="tile lightning" aria-hidden="true"></span> <span id="online-element-label">Lightning −10 HP</span></li>
       <li><span class="tile arrow" aria-hidden="true"></span> Arrow −5 HP</li>
     </ul>
-    <p>Counters: Potion shortens burning by 2s, Snow extinguishes it, Sword unseals a column, Fire shortens bottom frost by 3s, and Lightning interrupts a charging special.</p>
-    <p>Match 3 or more in a line. Match size starts at 1× for 3 blocks, 1.5× for 4, and 1.3× for 5. Every block beyond 5 adds 0.15×. Each clear after the first adds 0.1× to the cascade multiplier.</p>
+    <details class="guide-details">
+      <summary>Counters and scoring</summary>
+      <dl>
+        <dt>Potion</dt><dd>Shortens burning by 2s</dd>
+        <dt>Snow</dt><dd>Extinguishes burning</dd>
+        <dt>Sword</dt><dd>Unseals one column</dd>
+        <dt>Fire</dt><dd>Shortens bottom frost by 3s</dd>
+        <dt>Lightning</dt><dd>Interrupts a charging special</dd>
+      </dl>
+      <p>Match size multiplier · 3 blocks 1× · 4 blocks 1.5× · 5 blocks 1.3× · +0.15× for each extra block.</p>
+      <p>Cascade multiplier · +0.1× for each clear after the first.</p>
+    </details>
   </footer>
 </main>
 </body>

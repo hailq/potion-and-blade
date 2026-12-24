@@ -13,14 +13,38 @@
 <main>
   <header>
     <div class="heading"><span class="crest" aria-hidden="true"><span class="tile potion"></span><span class="tile sword"></span></span><div><h1>Potion &amp; Blade</h1><p id="level-label">The Last Ember · Chapter 1 of 6</p><p id="arena-name">Bolt Workshop</p></div></div>
-    <div class="actions"><a class="mode-link" href="online.html">Online duel</a><button id="sound" aria-pressed="false">Sound</button><button id="pause" disabled>Pause</button><button id="start" class="primary">Start duel</button></div>
+    <div class="actions"><a class="mode-link" href="online.html">Online duel</a><button id="sound" aria-pressed="false">Sound</button></div>
   </header>
   <fieldset id="character-picker" class="character-picker">
     <legend>Choose your fighter</legend>
     <div class="fighter-options">
-      <label><input type="radio" name="character" value="lightning" checked><img src="assets/knight.png" alt=""><span>Storm Knight<small>Lightning · Sword +15%</small></span></label>
-      <label><input type="radio" name="character" value="fire"><img src="assets/dragon.png" alt=""><span>Ember Drake<small>Fire · Fire +25% at ≤125 HP</small></span></label>
-      <label><input type="radio" name="character" value="snow"><img src="assets/witch.png" alt=""><span>Frost Witch<small>Snow · Snow +20%</small></span></label>
+      <label>
+        <input type="radio" name="character" value="lightning" checked>
+        <img src="assets/knight.png" alt="">
+        <span class="fighter-name">Storm Knight
+          <span class="fighter-ability" role="img" aria-label="Lightning · +15% Sword damage">
+            <span aria-hidden="true"><span class="tile lightning"></span><span class="tile sword"></span> Damage +15%</span>
+          </span>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="character" value="fire">
+        <img src="assets/dragon.png" alt="">
+        <span class="fighter-name">Ember Drake
+          <span class="fighter-ability" role="img" aria-label="Fire · +25% Fire damage at 125 HP or less">
+            <span aria-hidden="true"><span class="tile fire"></span> +25% at ≤125 HP</span>
+          </span>
+        </span>
+      </label>
+      <label>
+        <input type="radio" name="character" value="snow">
+        <img src="assets/witch.png" alt="">
+        <span class="fighter-name">Frost Witch
+          <span class="fighter-ability" role="img" aria-label="Snow · +20% Snow damage">
+            <span aria-hidden="true"><span class="tile snow"></span> Damage +20%</span>
+          </span>
+        </span>
+      </label>
     </div>
   </fieldset>
   <section class="chapter-card" id="chapter-card" aria-labelledby="chapter-title">
@@ -92,6 +116,10 @@
       <p><strong>Bolt Bot</strong> <q>Temperature normal. In most rooms.</q></p>
     </div>
   </section>
+  <div class="actions campaign-actions" role="group" aria-label="Campaign controls">
+    <button id="start" class="primary">Start duel</button>
+    <button id="pause" disabled>Pause</button>
+  </div>
   <p id="message" class="message" role="status">Start a duel to begin.</p>
   <div class="controls" aria-label="Piece controls">
     <button data-action="left"><kbd>←</kbd> Left</button>
@@ -100,15 +128,40 @@
     <button data-action="down"><kbd>↓</kbd> Lower</button>
     <button data-action="drop"><kbd>Space</kbd> Drop</button>
   </div>
-  <footer id="duel-guide">
-    <ul class="legend">
+  <footer id="duel-guide" class="play-guide" aria-labelledby="duel-guide-title">
+    <h2 id="duel-guide-title">How to play</h2>
+    <div class="guide-basics">
+      <div>
+        <strong>Match 3 or more</strong>
+        <div class="guide-patterns" aria-label="Match horizontally, vertically, or diagonally" role="img">
+          <span class="guide-grid across" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="guide-grid down" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="guide-grid diagonal" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+      </div>
+      <div class="guide-combo">
+        <strong>3+ clears in one drop</strong>
+        <span>Triggers a special</span>
+      </div>
+    </div>
+    <ul class="legend guide-blocks" aria-label="Base effects for a 3-block match">
       <li><span class="tile potion" aria-hidden="true"></span> Potion +10 HP</li>
       <li><span class="tile sword" aria-hidden="true"></span> Sword −15 HP</li>
       <li><span id="element-tile" class="tile lightning" aria-hidden="true"></span> <span id="element-label">Lightning −10 HP</span></li>
       <li><span class="tile arrow" aria-hidden="true"></span> Arrow −5 HP</li>
     </ul>
-    <p>Counters: Potion shortens burning by 2s, Snow extinguishes it, Sword unseals a column, Fire shortens bottom frost by 3s, and Lightning interrupts a charging special.</p>
-    <p>Match 3 or more in a line. Match size starts at 1× for 3 blocks, 1.5× for 4, and 1.3× for 5. Every block beyond 5 adds 0.15×. Each clear after the first adds 0.1× to the cascade multiplier.</p>
+    <details class="guide-details">
+      <summary>Counters and scoring</summary>
+      <dl>
+        <dt>Potion</dt><dd>Shortens burning by 2s</dd>
+        <dt>Snow</dt><dd>Extinguishes burning</dd>
+        <dt>Sword</dt><dd>Unseals one column</dd>
+        <dt>Fire</dt><dd>Shortens bottom frost by 3s</dd>
+        <dt>Lightning</dt><dd>Interrupts a charging special</dd>
+      </dl>
+      <p>Match size multiplier · 3 blocks 1× · 4 blocks 1.5× · 5 blocks 1.3× · +0.15× for each extra block.</p>
+      <p>Cascade multiplier · +0.1× for each clear after the first.</p>
+    </details>
   </footer>
 </main>
 </body>
