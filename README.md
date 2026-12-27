@@ -43,11 +43,10 @@ Both players can pick any of the eight fighters and see the same combat animatio
 
 After choosing **Leave room**, select **Rejoin room** or reopen the invite in the same browser tab to return to your seat. Leaving during a live duel forfeits the round. Your fighter and room score carry over when you return. Reserved seats expire with the room after 30 minutes of inactivity.
 
-## Publish at potion-and-blade.hailq.space
+## Production deployment
 
-1. Deploy this release to a single always-on Node web service with HTTPS and WebSocket support. Use Node 24, install with `npm ci --omit=dev` and start with `npm start`. Alternatively build the included Dockerfile. Use one process and one replica because rooms live in memory. Deployments interrupt active games.
-2. Set `HOST=0.0.0.0` and `PUBLIC_ORIGIN=https://potion-and-blade.hailq.space` without a trailing slash. Use the host's assigned PORT or 8080. Configure the health check at `/` and forward WebSocket upgrades at `/duel`.
-3. Add potion-and-blade.hailq.space as a custom domain on the service. In Cloudflare DNS add only the potion-and-blade record using the service's assigned CNAME target or IP address. Start with DNS only. Keep the existing root redirect and bartender records intact. Complete any domain verification requested by the service and wait for its TLS certificate.
-4. From a local checkout with dependencies installed run `npm test -- https://potion-and-blade.hailq.space`. This creates a temporary two-player match. Then open the campaign and try an invite on another device. If the hostname changes, update PUBLIC_ORIGIN and the test URL together.
+The Mac mini runs one Node process under launchd at `127.0.0.1:8080`. Its Cloudflare tunnel serves [Potion & Blade](https://potion-and-blade.hailq.space/) and forwards WebSockets at `/duel`. The launch agents start when `hailq` signs in. Restarting the game interrupts active rooms.
 
-Render tracks `main` in `hailq/potion-and-blade`. Run `npm test` before pushing and check the deployed commit in Render afterward. For rollback redeploy the previous working release. On first launch remove only the new potion-and-blade record if the service fails verification.
+Push to `main` or run the deployment workflow manually on `main`. GitHub Actions tests the game, connects over SSH using `MAC_DEPLOY_KEY` and the Cloudflare Access service token in `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, then checks a public two-player duel.
+
+The dedicated SSH key runs `scripts/deploy-mac.sh` installed at `~/.ssh/potion-deploy` on the Mac. The script checks the requested commit against GitHub's current `main`, tests a fresh checkout and restarts the game. It keeps the previous checkout beside the live directory and restores it if the local health check fails. Update the installed copy through the administrator SSH connection when changing the deployment script.
